@@ -1,0 +1,1805 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- This URDF was automatically created by SolidWorks to URDF Exporter! Originally created by Stephen Brawner (brawner@gmail.com) 
+     Commit Version: 1.6.0-4-g7f85cfe  Build Version: 1.6.7995.38578
+     For more information, please see http://wiki.ros.org/sw_urdf_exporter -->
+<robot
+  name="T170-V2.1-A0_11.14">
+  <link
+    name="BASE_S">
+    <inertial>
+      <origin
+        xyz="-7.3982E-07 2.5153E-10 0.0095339"
+        rpy="0 0 0" />
+      <mass
+        value="1.8088" />
+      <inertia
+        ixx="0.0024138"
+        ixy="-4.5784E-10"
+        ixz="-1.6276E-10"
+        iyy="0.0031696"
+        iyz="2.777E-12"
+        izz="0.0029969" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/BASE_S.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/BASE_S.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="WAIST_Y"
+    type="revolute">
+    <origin
+      xyz="0 0 0"
+      rpy="0 0 0" />
+    <parent
+      link="BASE_S" />
+    <child
+      link="WAIST_Y_S" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      lower="-3.14"
+      upper="3.14"
+      effort="63"
+      velocity="8.06" />
+  </joint>
+  <link
+    name="L_HIP_P_S">
+    <inertial>
+      <origin
+        xyz="0.00748219893203971 0.079895852954676 1.90735862015678E-06"
+        rpy="0 0 0" />
+      <mass
+        value="0.961943061424329" />
+      <inertia
+        ixx="0.00169285679342123"
+        ixy="-1.8967204230647E-05"
+        ixz="-4.53266334751619E-09"
+        iyy="0.00170276874640319"
+        iyz="-8.25886988128278E-09"
+        izz="0.00123372090341336" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/L_HIP_P_S.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.898039215686275 0.917647058823529 0.929411764705882 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/L_HIP_P_S.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="L_HIP_P"
+    type="revolute">
+    <origin
+      xyz="0 0.0545 0"
+      rpy="0 0 0" />
+    <parent
+      link="BASE_S" />
+    <child
+      link="L_HIP_P_S" />
+    <axis
+      xyz="0 1 0" />
+    <limit
+      lower="-3.14"
+      upper="3.14"
+      effort="267"
+      velocity="5.76" />
+  </joint>
+  <link
+    name="L_HIP_R_S">
+    <inertial>
+      <origin
+        xyz="0.00999238553992957 0.00202022472489991 -0.117142554833023"
+        rpy="0 0 0" />
+      <mass
+        value="1.16946432596742" />
+      <inertia
+        ixx="0.00375566929103955"
+        ixy="4.66962301871815E-06"
+        ixz="-0.000180618510122506"
+        iyy="0.00313971090866593"
+        iyz="-1.8887794513807E-05"
+        izz="0.00143400681472135" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/L_HIP_R_S.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.898039215686275 0.917647058823529 0.929411764705882 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/L_HIP_R_S.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="L_HIP_R"
+    type="revolute">
+    <origin
+      xyz="0 0.084 0"
+      rpy="0 0 0" />
+    <parent
+      link="L_HIP_P_S" />
+    <child
+      link="L_HIP_R_S" />
+    <axis
+      xyz="-1 0 0" />
+    <limit
+      lower="-0.2616"
+      upper="1.7444"
+      effort="63"
+      velocity="8.06" />
+  </joint>
+  <link
+    name="L_HIP_Y_S">
+    <inertial>
+      <origin
+        xyz="0.00355982085744473 0.00890468497987948 -0.214148493476488"
+        rpy="0 0 0" />
+      <mass
+        value="1.58392802838752" />
+      <inertia
+        ixx="0.00805616813376299"
+        ixy="-1.82757562355507E-05"
+        ixz="1.66806203107337E-05"
+        iyy="0.00929665967549338"
+        iyz="0.000241304499982735"
+        izz="0.0028715041699432" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/L_HIP_Y_S.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.898039215686275 0.917647058823529 0.929411764705882 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/L_HIP_Y_S.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="L_HIP_Y"
+    type="revolute">
+    <origin
+      xyz="0 0 -0.1558"
+      rpy="0 0 0" />
+    <parent
+      link="L_HIP_R_S" />
+    <child
+      link="L_HIP_Y_S" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      lower="-3.14"
+      upper="3.14"
+      effort="121"
+      velocity="6.81" />
+  </joint>
+  <link
+    name="L_KNEE_P_S">
+    <inertial>
+      <origin
+        xyz="0.00661826251615966 0.00762032551141334 -0.13641170158975"
+        rpy="0 0 0" />
+      <mass
+        value="2.34854908640375" />
+      <inertia
+        ixx="0.0202261274629387"
+        ixy="-9.49934266344558E-06"
+        ixz="-8.39016135100748E-05"
+        iyy="0.0216697125943507"
+        iyz="0.000405655540981719"
+        izz="0.00254129306456807" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/L_KNEE_P_S.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.776470588235294 0.756862745098039 0.737254901960784 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/L_KNEE_P_S.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="L_KNEE_P"
+    type="revolute">
+    <origin
+      xyz="0 0 -0.2642"
+      rpy="0 0 0" />
+    <parent
+      link="L_HIP_Y_S" />
+    <child
+      link="L_KNEE_P_S" />
+    <axis
+      xyz="0 1 0" />
+    <limit
+      lower="-0.83"
+      upper="2.3"
+      effort="267"
+      velocity="5.76" />
+  </joint>
+  <link
+    name="L_ANKLE_P_S">
+    <inertial>
+      <origin
+        xyz="-0.00519202312973352 -0.00371836715915827 0.00135592851836708"
+        rpy="0 0 0" />
+      <mass
+        value="0.208362953489613" />
+      <inertia
+        ixx="7.19761918599601E-05"
+        ixy="-1.81724873676793E-07"
+        ixz="2.96823504292935E-06"
+        iyy="5.94723692943229E-05"
+        iyz="4.93106140984397E-08"
+        izz="9.45679880252019E-05" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/L_ANKLE_P_S.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.898039215686275 0.917647058823529 0.929411764705882 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/L_ANKLE_P_S.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="L_ANKLE_P"
+    type="revolute">
+    <origin
+      xyz="0 0 -0.37"
+      rpy="0 0 0" />
+    <parent
+      link="L_KNEE_P_S" />
+    <child
+      link="L_ANKLE_P_S" />
+    <axis
+      xyz="0 -1 0" />
+    <limit
+      lower="-1.57"
+      upper="0.314"
+      effort="63"
+      velocity="8.06" />
+  </joint>
+  <link
+    name="L_ANKLE_R_S">
+    <inertial>
+      <origin
+        xyz="0.0360706710750085 2.2595320171015E-06 -0.0656541685363431"
+        rpy="0 0 0" />
+      <mass
+        value="1.42395901316959" />
+      <inertia
+        ixx="0.00109895462726398"
+        ixy="6.67939866924779E-08"
+        ixz="-7.48342174770814E-06"
+        iyy="0.00582735647773692"
+        iyz="-4.10044353461273E-09"
+        izz="0.00655814444941344" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/L_ANKLE_R_S.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/L_ANKLE_R_S.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="L_ANKLE_R"
+    type="revolute">
+    <origin
+      xyz="0 0 0"
+      rpy="0 0 0" />
+    <parent
+      link="L_ANKLE_P_S" />
+    <child
+      link="L_ANKLE_R_S" />
+    <axis
+      xyz="1 0 0" />
+    <limit
+      lower="-0.34"
+      upper="0.34"
+      effort="23"
+      velocity="10.16" />
+  </joint>
+  <link
+    name="R_HIP_P_S">
+    <inertial>
+      <origin
+        xyz="0.0132299493171164 -0.083359830784982 4.63248992499388E-08"
+        rpy="0 0 0" />
+      <mass
+        value="1.45902468858276" />
+      <inertia
+        ixx="0.00204803231704998"
+        ixy="1.89665984565554E-05"
+        ixz="-5.27272716484097E-09"
+        iyy="0.00197697617130193"
+        iyz="-1.34946416184424E-09"
+        izz="0.00158474842410305" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/R_HIP_P_S.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.898039215686275 0.917647058823529 0.929411764705882 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/R_HIP_P_S.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="R_HIP_P"
+    type="revolute">
+    <origin
+      xyz="0 -0.0545 0"
+      rpy="0 0 0" />
+    <parent
+      link="BASE_S" />
+    <child
+      link="R_HIP_P_S" />
+    <axis
+      xyz="0 1 0" />
+    <limit
+      lower="-3.14"
+      upper="3.14"
+      effort="267"
+      velocity="5.76" />
+  </joint>
+  <link
+    name="R_HIP_R_S">
+    <inertial>
+      <origin
+        xyz="0.00996865916470085 -0.00202839651804873 -0.117142883194834"
+        rpy="0 0 0" />
+      <mass
+        value="1.16908938573532" />
+      <inertia
+        ixx="0.00375559377619941"
+        ixy="-4.64000620212086E-06"
+        ixz="-0.000180606438652351"
+        iyy="0.00313961607989497"
+        iyz="1.88810684780559E-05"
+        izz="0.00143389546286267" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/R_HIP_R_S.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.898039215686275 0.917647058823529 0.929411764705882 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/R_HIP_R_S.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="R_HIP_R"
+    type="revolute">
+    <origin
+      xyz="0 -0.084 0"
+      rpy="0 0 0" />
+    <parent
+      link="R_HIP_P_S" />
+    <child
+      link="R_HIP_R_S" />
+    <axis
+      xyz="-1 0 0" />
+    <limit
+      lower="-1.7444"
+      upper="0.2616"
+      effort="63"
+      velocity="8.06" />
+  </joint>
+  <link
+    name="R_HIP_Y_S">
+    <inertial>
+      <origin
+        xyz="0.00188149226108899 -0.00725878868839114 -0.23774024129218"
+        rpy="0 0 0" />
+      <mass
+        value="2.99841559819722" />
+      <inertia
+        ixx="0.0103154894095343"
+        ixy="1.80348142856072E-05"
+        ixz="1.64250358282936E-05"
+        iyy="0.0116188421542147"
+        iyz="-0.000241284915600354"
+        izz="0.00512974174754879" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/R_HIP_Y_S.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.898039215686275 0.917647058823529 0.929411764705882 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/R_HIP_Y_S.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="R_HIP_Y"
+    type="revolute">
+    <origin
+      xyz="0 0 -0.1558"
+      rpy="0 0 0" />
+    <parent
+      link="R_HIP_R_S" />
+    <child
+      link="R_HIP_Y_S" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      lower="-3.14"
+      upper="3.14"
+      effort="121"
+      velocity="6.81" />
+  </joint>
+  <link
+    name="R_KNEE_P_S">
+    <inertial>
+      <origin
+        xyz="0.00806434600599091 -0.0102911673476296 -0.131327064261925"
+        rpy="0 0 0" />
+      <mass
+        value="2.92080877762472" />
+      <inertia
+        ixx="0.0206480556685932"
+        ixy="8.94107605755895E-06"
+        ixz="-8.29091709498482E-05"
+        iyy="0.0221062483677954"
+        iyz="-0.000405063661256404"
+        izz="0.00296017138170716" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/R_KNEE_P_S.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.898039215686275 0.917647058823529 0.929411764705882 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/R_KNEE_P_S.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="R_KNEE_P"
+    type="revolute">
+    <origin
+      xyz="0 0 -0.2642"
+      rpy="0 0 0" />
+    <parent
+      link="R_HIP_Y_S" />
+    <child
+      link="R_KNEE_P_S" />
+    <axis
+      xyz="0 -1 0" />
+    <limit
+      lower="-0.83"
+      upper="2.3"
+      effort="267"
+      velocity="5.76" />
+  </joint>
+  <link
+    name="R_ANKLE_P_S">
+    <inertial>
+      <origin
+        xyz="-0.00528492868154967 0.00305108113003788 0.00138019828459007"
+        rpy="0 0 0" />
+      <mass
+        value="0.204699496975858" />
+      <inertia
+        ixx="7.12665543792913E-05"
+        ixy="1.81794401493335E-07"
+        ixz="2.96822348773033E-06"
+        iyy="5.80839153317598E-05"
+        iyz="-4.92790809338057E-08"
+        izz="9.38583535223926E-05" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/R_ANKLE_P_S.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.898039215686275 0.917647058823529 0.929411764705882 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/R_ANKLE_P_S.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="R_ANKLE_P"
+    type="revolute">
+    <origin
+      xyz="0 0 -0.37"
+      rpy="0 0 0" />
+    <parent
+      link="R_KNEE_P_S" />
+    <child
+      link="R_ANKLE_P_S" />
+    <axis
+      xyz="0 1 0" />
+    <limit
+      lower="-1.57"
+      upper="0.314"
+      effort="63"
+      velocity="8.06" />
+  </joint>
+  <link
+    name="R_ANKLE_R_S">
+    <inertial>
+      <origin
+        xyz="0.039274906270203 -1.9282823326694E-06 -0.055436993584342"
+        rpy="0 0 0" />
+      <mass
+        value="1.68639743750202" />
+      <inertia
+        ixx="0.00121811920198441"
+        ixy="-6.70463448442185E-08"
+        ixz="-7.4834804757036E-06"
+        iyy="0.0059631806401445"
+        iyz="3.97416222818268E-09"
+        izz="0.00669397077928574" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/R_ANKLE_R_S.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.898039215686275 0.917647058823529 0.929411764705882 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/R_ANKLE_R_S.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="R_ANKLE_R"
+    type="revolute">
+    <origin
+      xyz="0 0 0"
+      rpy="0 0 0" />
+    <parent
+      link="R_ANKLE_P_S" />
+    <child
+      link="R_ANKLE_R_S" />
+    <axis
+      xyz="1 0 0" />
+    <limit
+      lower="-0.34"
+      upper="0.34"
+      effort="23"
+      velocity="10.16" />
+  </joint>
+  <link
+    name="WAIST_Y_S">
+    <inertial>
+      <origin
+        xyz="-0.0427034561227667 -2.8312808056762E-07 0.0466807490730521"
+        rpy="0 0 0" />
+      <mass
+        value="1.18207443182359" />
+      <inertia
+        ixx="0.00170276714357769"
+        ixy="-4.06417864615246E-08"
+        ixz="0.000393121938791817"
+        iyy="0.00209917311105164"
+        iyz="1.20423331507541E-08"
+        izz="0.0016215803791243" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/WAIST_Y_S.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.898039215686275 0.917647058823529 0.929411764705882 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/WAIST_Y_S.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="WAIST_Y"
+    type="revolute">
+    <origin
+      xyz="0 0 0.10135"
+      rpy="0 0 0" />
+    <parent
+      link="BASE_S" />
+    <child
+      link="WAIST_Y_S" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      lower="-3.14"
+      upper="3.14"
+      effort="63"
+      velocity="8.06" />
+  </joint>
+  <link
+    name="WAIST_R_S">
+    <inertial>
+      <origin
+        xyz="-0.00347573871521692 0.00287542177227701 -1.53764102339693E-07"
+        rpy="0 0 0" />
+      <mass
+        value="0.731091411373485" />
+      <inertia
+        ixx="0.000772501578112717"
+        ixy="-3.12217441888106E-06"
+        ixz="1.21518534082229E-08"
+        iyy="0.000987693386308961"
+        iyz="6.57487692797549E-07"
+        izz="0.000774372041826789" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/WAIST_R_S.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.898039215686275 0.917647058823529 0.929411764705882 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/WAIST_R_S.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="WAIST_R"
+    type="revolute">
+    <origin
+      xyz="0 0 0.09265"
+      rpy="0 0 0" />
+    <parent
+      link="WAIST_Y_S" />
+    <child
+      link="WAIST_R_S" />
+    <axis
+      xyz="1 0 0" />
+    <limit
+      lower="-0.61"
+      upper="0.61"
+      effort="63"
+      velocity="8.06" />
+  </joint>
+  <link
+    name="WAIST_P_S">
+    <inertial>
+      <origin
+        xyz="0.0173333663653465 2.75748427739178E-06 0.173263659375864"
+        rpy="0 0 0" />
+      <mass
+        value="44.4387874893053" />
+      <inertia
+        ixx="0.643262419542113"
+        ixy="-8.5038379983761E-06"
+        ixz="-0.0112045547434239"
+        iyy="0.589529508385811"
+        iyz="2.44072369412948E-05"
+        izz="0.413919127423704" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/WAIST_P_S.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.898039215686275 0.917647058823529 0.929411764705882 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/WAIST_P_S.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="WAIST_P"
+    type="revolute">
+    <origin
+      xyz="0 0 0"
+      rpy="0 0 0" />
+    <parent
+      link="WAIST_R_S" />
+    <child
+      link="WAIST_P_S" />
+    <axis
+      xyz="0 1 0" />
+    <limit
+      lower="-0.244"
+      upper="0.523"
+      effort="63"
+      velocity="8.06" />
+  </joint>
+  <link
+    name="L_SHOULDER_P_S">
+    <inertial>
+      <origin
+        xyz="0.00741738034329243 0.0890612559181151 1.27085512113823E-07"
+        rpy="0 0 0" />
+      <mass
+        value="0.805652661401967" />
+      <inertia
+        ixx="0.00115291048485814"
+        ixy="-3.22764069287172E-05"
+        ixz="5.05782203371462E-09"
+        iyy="0.000721000051865663"
+        iyz="1.74346135110282E-09"
+        izz="0.000838912889139229" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/L_SHOULDER_P_S.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.898039215686275 0.917647058823529 0.929411764705882 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/L_SHOULDER_P_S.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="L_SHOULDER_P"
+    type="revolute">
+    <origin
+      xyz="0.0005 0.0896 0.336"
+      rpy="0 0 0" />
+    <parent
+      link="WAIST_P_S" />
+    <child
+      link="L_SHOULDER_P_S" />
+    <axis
+      xyz="0 -1 0" />
+    <limit
+      lower="-3.14"
+      upper="3.14"
+      effort="63"
+      velocity="8.06" />
+  </joint>
+  <link
+    name="L_SHOULDER_R_S">
+    <inertial>
+      <origin
+        xyz="0.00623996900406365 0.0762888770033879 0.000348042219157518"
+        rpy="0 0 0" />
+      <mass
+        value="0.605930019246086" />
+      <inertia
+        ixx="0.00137345925684127"
+        ixy="0.000113261182904164"
+        ixz="-3.18008530336163E-06"
+        iyy="0.000562257066063788"
+        iyz="8.49106339502283E-06"
+        izz="0.00113709377571633" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/L_SHOULDER_R_S.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.898039215686275 0.917647058823529 0.929411764705882 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/L_SHOULDER_R_S.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="L_SHOULDER_R"
+    type="revolute">
+    <origin
+      xyz="0 0.1004 0"
+      rpy="0 0 0" />
+    <parent
+      link="L_SHOULDER_P_S" />
+    <child
+      link="L_SHOULDER_R_S" />
+    <axis
+      xyz="1 0 0" />
+    <limit
+      lower="-1.57"
+      upper="1.57"
+      effort="63"
+      velocity="8.06" />
+  </joint>
+  <link
+    name="L_SHOULDER_Y_S">
+    <inertial>
+      <origin
+        xyz="-0.003583335560216 0.132877978072423 0.00941452013827715"
+        rpy="0 0 0" />
+      <mass
+        value="0.686827397664644" />
+      <inertia
+        ixx="0.00181391767531946"
+        ixy="-1.59767879557475E-05"
+        ixz="6.39656870540754E-06"
+        iyy="0.000521853374921445"
+        iyz="-1.28090889913999E-05"
+        izz="0.00201004571079165" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/L_SHOULDER_Y_S.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.898039215686275 0.917647058823529 0.929411764705882 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/L_SHOULDER_Y_S.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="L_SHOULDER_Y"
+    type="revolute">
+    <origin
+      xyz="0 0.10375 0"
+      rpy="0 0 0" />
+    <parent
+      link="L_SHOULDER_R_S" />
+    <child
+      link="L_SHOULDER_Y_S" />
+    <axis
+      xyz="0 -1 0" />
+    <limit
+      lower="-3.14"
+      upper="3.14"
+      effort="42"
+      velocity="8.59" />
+  </joint>
+  <link
+    name="L_ELBOW_Y_S">
+    <inertial>
+      <origin
+        xyz="-0.00125128156701555 0.0699141239362093 0.005425427298269"
+        rpy="0 0 0" />
+      <mass
+        value="0.440113861644043" />
+      <inertia
+        ixx="0.000725874111873854"
+        ixy="-1.29662171663172E-05"
+        ixz="3.90041236079742E-06"
+        iyy="0.000396372738648794"
+        iyz="7.49780581539082E-05"
+        izz="0.000846949718806207" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/L_ELBOW_Y_S.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/L_ELBOW_Y_S.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="L_ELBOW_Y"
+    type="revolute">
+    <origin
+      xyz="0 0.19625 0"
+      rpy="0 0 0" />
+    <parent
+      link="L_SHOULDER_Y_S" />
+    <child
+      link="L_ELBOW_Y_S" />
+    <axis
+      xyz="0 0 -1" />
+    <limit
+      lower="-2.4"
+      upper="0.87"
+      effort="42"
+      velocity="8.59" />
+  </joint>
+  <link
+    name="L_WRIST_P_S">
+    <inertial>
+      <origin
+        xyz="5.3903565962809E-06 0.0898825723737648 0.0192511934266051"
+        rpy="0 0 0" />
+      <mass
+        value="0.624179357874766" />
+      <inertia
+        ixx="0.00100268473291712"
+        ixy="6.46830499473708E-07"
+        ixz="-7.90443448610171E-08"
+        iyy="0.000364537436690959"
+        iyz="-0.000168782983448141"
+        izz="0.00110595179988258" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/L_WRIST_P_S.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.776470588235294 0.756862745098039 0.737254901960784 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/L_WRIST_P_S.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="L_WRIST_P"
+    type="revolute">
+    <origin
+      xyz="0 0.09685 0"
+      rpy="0 0 0" />
+    <parent
+      link="L_ELBOW_Y_S" />
+    <child
+      link="L_WRIST_P_S" />
+    <axis
+      xyz="0 -1 0" />
+    <limit
+      lower="-3.14"
+      upper="3.14"
+      effort="23"
+      velocity="10.16" />
+  </joint>
+  <link
+    name="L_WRIST_Y_S">
+    <inertial>
+      <origin
+        xyz="-0.000301624412121305 9.77023653092601E-08 0.00204367895633273"
+        rpy="0 0 0" />
+      <mass
+        value="0.310052758295917" />
+      <inertia
+        ixx="0.000185182130419941"
+        ixy="-6.75608798571429E-11"
+        ixz="2.37723620630377E-06"
+        iyy="0.00019195717210568"
+        iyz="-1.05086612309553E-09"
+        izz="0.000173872366422668" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/L_WRIST_Y_S.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/L_WRIST_Y_S.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="L_WRIST_Y"
+    type="revolute">
+    <origin
+      xyz="0 0.17615 -0.0035"
+      rpy="0 0 0" />
+    <parent
+      link="L_WRIST_P_S" />
+    <child
+      link="L_WRIST_Y_S" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      lower="-0.69"
+      upper="0.69"
+      effort="8.3"
+      velocity="12.36" />
+  </joint>
+  <link
+    name="L_WRIST_R_S">
+    <inertial>
+      <origin
+        xyz="0.0061263629860163 0.0963224831173611 -0.00226707411810967"
+        rpy="0 0 0" />
+      <mass
+        value="0.531401429592795" />
+      <inertia
+        ixx="0.000255711214728132"
+        ixy="-2.85123472268358E-06"
+        ixz="8.63289985047501E-07"
+        iyy="0.000334028044767903"
+        iyz="-1.11633487457453E-06"
+        izz="0.000476130213480303" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/L_WRIST_R_S.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/L_WRIST_R_S.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="L_WRIST_R"
+    type="revolute">
+    <origin
+      xyz="0 0 0"
+      rpy="0 0 0" />
+    <parent
+      link="L_WRIST_Y_S" />
+    <child
+      link="L_WRIST_R_S" />
+    <axis
+      xyz="-1 0 0" />
+    <limit
+      lower="-2.35"
+      upper="0.348"
+      effort="8.3"
+      velocity="12.36" />
+  </joint>
+  <link
+    name="R_SHOULDER_P_S">
+    <inertial>
+      <origin
+        xyz="0.0114607282170001 -0.0937211577473778 1.55938749246687E-07"
+        rpy="0 0 0" />
+      <mass
+        value="1.37792719988008" />
+      <inertia
+        ixx="0.00158623470965631"
+        ixy="3.22762394292286E-05"
+        ixz="-1.59435439999371E-09"
+        iyy="0.00113997314185331"
+        iyz="7.39833600224104E-10"
+        izz="0.00125789085358441" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/R_SHOULDER_P_S.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.898039215686275 0.917647058823529 0.929411764705882 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/R_SHOULDER_P_S.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="R_SHOULDER_P"
+    type="revolute">
+    <origin
+      xyz="0.0005 -0.08965 0.336"
+      rpy="0 0 0" />
+    <parent
+      link="WAIST_P_S" />
+    <child
+      link="R_SHOULDER_P_S" />
+    <axis
+      xyz="0 1 0" />
+    <limit
+      lower="-3.14"
+      upper="3.14"
+      effort="63"
+      velocity="8.06" />
+  </joint>
+  <link
+    name="R_SHOULDER_R_S">
+    <inertial>
+      <origin
+        xyz="0.00623732951876085 -0.0762877996084259 0.00034632085560049"
+        rpy="0 0 0" />
+      <mass
+        value="0.606003710905132" />
+      <inertia
+        ixx="0.00137352037726251"
+        ixy="-0.000113236193259042"
+        ixz="-3.17728072016074E-06"
+        iyy="0.000562296809108413"
+        iyz="-8.50181224203975E-06"
+        izz="0.00113712228911795" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/R_SHOULDER_R_S.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.898039215686275 0.917647058823529 0.929411764705882 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/R_SHOULDER_R_S.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="R_SHOULDER_R"
+    type="revolute">
+    <origin
+      xyz="0 -0.10035 0"
+      rpy="0 0 0" />
+    <parent
+      link="R_SHOULDER_P_S" />
+    <child
+      link="R_SHOULDER_R_S" />
+    <axis
+      xyz="1 0 0" />
+    <limit
+      lower="-1.57"
+      upper="1.57"
+      effort="63"
+      velocity="8.06" />
+  </joint>
+  <link
+    name="R_SHOULDER_Y_S">
+    <inertial>
+      <origin
+        xyz="-0.00358661596009142 -0.132954867946014 0.0094070969702218"
+        rpy="0 0 0" />
+      <mass
+        value="0.686867816050092" />
+      <inertia
+        ixx="0.00181377528250518"
+        ixy="1.5973533998214E-05"
+        ixz="6.34806394975436E-06"
+        iyy="0.000521859891740073"
+        iyz="1.28044659070499E-05"
+        izz="0.00201001055560147" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/R_SHOULDER_Y_S.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.898039215686275 0.917647058823529 0.929411764705882 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/R_SHOULDER_Y_S.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="R_SHOULDER_Y"
+    type="revolute">
+    <origin
+      xyz="0 -0.10367 0"
+      rpy="0 0 0" />
+    <parent
+      link="R_SHOULDER_R_S" />
+    <child
+      link="R_SHOULDER_Y_S" />
+    <axis
+      xyz="0 1 0" />
+    <limit
+      lower="-3.14"
+      upper="3.14"
+      effort="42"
+      velocity="8.59" />
+  </joint>
+  <link
+    name="R_ELBOW_Y_S">
+    <inertial>
+      <origin
+        xyz="-0.000782299290747897 -0.0790784386022151 0.00340131291627221"
+        rpy="0 0 0" />
+      <mass
+        value="0.702522196346598" />
+      <inertia
+        ixx="0.000861687988766507"
+        ixy="1.29417194334406E-05"
+        ixz="3.89011323589528E-06"
+        iyy="0.000515438897813059"
+        iyz="-7.4941692780105E-05"
+        izz="0.000982728279457964" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/R_ELBOW_Y_S.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.898039215686275 0.917647058823529 0.929411764705882 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/R_ELBOW_Y_S.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="R_ELBOW_Y"
+    type="revolute">
+    <origin
+      xyz="0 -0.19633 0"
+      rpy="0 0 0" />
+    <parent
+      link="R_SHOULDER_Y_S" />
+    <child
+      link="R_ELBOW_Y_S" />
+    <axis
+      xyz="0 0 -1" />
+    <limit
+      lower="-0.87"
+      upper="2.4"
+      effort="42"
+      velocity="8.59" />
+  </joint>
+  <link
+    name="R_WRIST_P_S">
+    <inertial>
+      <origin
+        xyz="1.58147812005857E-05 -0.0851938601418206 0.0156970479489802"
+        rpy="0 0 0" />
+      <mass
+        value="0.832918857262148" />
+      <inertia
+        ixx="0.00109933649578233"
+        ixy="-1.13111211665609E-06"
+        ixz="3.93683944228542E-08"
+        iyy="0.000460349334671713"
+        iyz="0.00016869702719331"
+        izz="0.00117978279071995" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/R_WRIST_P_S.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.898039215686275 0.917647058823529 0.929411764705882 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/R_WRIST_P_S.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="R_WRIST_P"
+    type="revolute">
+    <origin
+      xyz="0 -0.09685 0"
+      rpy="0 0 0" />
+    <parent
+      link="R_ELBOW_Y_S" />
+    <child
+      link="R_WRIST_P_S" />
+    <axis
+      xyz="0 1 0" />
+    <limit
+      lower="-3.14"
+      upper="3.14"
+      effort="23"
+      velocity="10.16" />
+  </joint>
+  <link
+    name="R_WRIST_Y_S">
+    <inertial>
+      <origin
+        xyz="0.00163304940266472 -2.49920903971912E-08 0.00122263696062119"
+        rpy="0 0 0" />
+      <mass
+        value="0.518268852729883" />
+      <inertia
+        ixx="0.000258023110141404"
+        ixy="4.12912523822053E-10"
+        ixz="2.37736145378906E-06"
+        iyy="0.000287634892397796"
+        iyz="8.29471320055649E-10"
+        izz="0.000269549624917877" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/R_WRIST_Y_S.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.898039215686275 0.917647058823529 0.929411764705882 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/R_WRIST_Y_S.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="R_WRIST_Y"
+    type="revolute">
+    <origin
+      xyz="0 -0.17615 -0.0035"
+      rpy="0 0 0" />
+    <parent
+      link="R_WRIST_P_S" />
+    <child
+      link="R_WRIST_Y_S" />
+    <axis
+      xyz="0 0 -1" />
+    <limit
+      lower="-0.69"
+      upper="0.69"
+      effort="8.3"
+      velocity="12.36" />
+  </joint>
+  <link
+    name="R_WRIST_R_S">
+    <inertial>
+      <origin
+        xyz="0.00607199618128726 -0.096340160544131 -0.0017885775438411"
+        rpy="0 0 0" />
+      <mass
+        value="0.531338220662116" />
+      <inertia
+        ixx="0.000255628179008677"
+        ixy="2.88852343127109E-06"
+        ixz="1.11684378226259E-06"
+        iyy="0.000333999546702955"
+        iyz="2.31376025508798E-06"
+        izz="0.000476202915362445" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/R_WRIST_R_S.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.752941176470588 0.752941176470588 0.752941176470588 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/R_WRIST_R_S.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="R_WRIST_R"
+    type="revolute">
+    <origin
+      xyz="0 0 0"
+      rpy="0 0 0" />
+    <parent
+      link="R_WRIST_Y_S" />
+    <child
+      link="R_WRIST_R_S" />
+    <axis
+      xyz="1 0 0" />
+    <limit
+      lower="-0.348"
+      upper="2.35"
+      effort="8.3"
+      velocity="12.36" />
+  </joint>
+  <link
+    name="NECK_Y_S">
+    <inertial>
+      <origin
+        xyz="0.021259112524453 4.14485809923209E-05 0.209318393534091"
+        rpy="0 0 0" />
+      <mass
+        value="2.3472477406139" />
+      <inertia
+        ixx="0.00814450359986267"
+        ixy="4.75731377960604E-07"
+        ixz="0.00131029600545757"
+        iyy="0.00901767188300731"
+        iyz="-2.49680515239238E-07"
+        izz="0.00766438333885404" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/NECK_Y_S.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://T170-V2.1-A0_11.14/meshes/NECK_Y_S.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="NECK_Y"
+    type="revolute">
+    <origin
+      xyz="0.0005 0 0.336"
+      rpy="0 0 0" />
+    <parent
+      link="WAIST_P_S" />
+    <child
+      link="NECK_Y_S" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      lower="-3.14"
+      upper="3.14"
+      effort="8.3"
+      velocity="12.36" />
+  </joint>
+</robot>

@@ -1,0 +1,4 @@
+{
+    "retry_on_failure": true,
+    "max_retry_count": 3
+}
