@@ -2,6 +2,7 @@ import rclpy
 from rclpy.node import Node
 from rclpy.qos import QoSProfile, ReliabilityPolicy, HistoryPolicy, DurabilityPolicy
 from std_msgs.msg import String
+import copy
 import xml.etree.ElementTree as ET
 import math
 
@@ -12,6 +13,9 @@ class RobotDescriptionParser(Node):
         # 儲存原始字串
         self.urdf_xml = None
         self.srdf_xml = None
+        # 關節極限快取 {(group, use_degrees): result}：每次查詢都重新解析整份 URDF/SRDF，
+        # 在 Orin 上切換 group 時有感；收到新的描述檔時整個換掉（executor 執行緒中單一賦值即可）
+        self._limits_cache = {}
         
         qos_profile = QoSProfile(
             reliability=ReliabilityPolicy.RELIABLE,
@@ -35,10 +39,12 @@ class RobotDescriptionParser(Node):
 
     def urdf_callback(self, msg):
         self.urdf_xml = msg.data
+        self._limits_cache = {}
         self.get_logger().info("已接收到 URDF")
 
     def srdf_callback(self, msg):
         self.srdf_xml = msg.data
+        self._limits_cache = {}
         self.get_logger().info("已接收到 SRDF")
 
     def get_all_groups(self):
@@ -53,10 +59,25 @@ class RobotDescriptionParser(Node):
     def get_group_joints_with_limits(self, group_name, use_degrees=False):
         """
         返回指定群組的關節名稱及其對應的左右極限 [lower, upper]
+
+        結果會快取；回傳副本，呼叫端修改不會污染快取。
         """
         if not self.urdf_xml or not self.srdf_xml:
             self.get_logger().warn("URDF 或 SRDF 尚未就緒")
             return {}
+
+        # 先取得目前快取的參考，避免與 callback 換掉快取時交錯
+        cache = self._limits_cache
+        key = (group_name, use_degrees)
+        if key not in cache:
+            result = self._parse_group_joints_with_limits(group_name, use_degrees)
+            # 找不到群組時不快取，描述檔更新後可再查
+            if not result:
+                return result
+            cache[key] = result
+        return copy.deepcopy(cache[key])
+
+    def _parse_group_joints_with_limits(self, group_name, use_degrees):
 
         srdf_root = ET.fromstring(self.srdf_xml)
         urdf_root = ET.fromstring(self.urdf_xml)

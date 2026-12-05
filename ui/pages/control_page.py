@@ -3,12 +3,16 @@ from PySide6.QtWidgets import (
     QFrame, QSlider, QLineEdit, QButtonGroup, QStackedWidget,
     QPlainTextEdit
 )
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import Qt, Signal, QTimer
 from .base_page import BasePage
 #from robot_description_parser import RobotDescriptionParser
 from src.motion_controller import MotionController
 import rclpy
 import math
+
+# 關節數值的畫面更新頻率（Hz）。關節快取由 ROS 執行緒高頻寫入，UI 只以此頻率拉取並重繪，
+# 避免 /joint_states 的每則訊息都觸發重繪（Orin 等效能較弱的平台上會明顯卡頓）。
+JOINT_DISPLAY_RATE_HZ = 30
 
 class JointControlWidget(QWidget):
     def __init__(self, name, min_val, max_val, index, controller: MotionController = None, parent=None):
@@ -148,10 +152,12 @@ class JointControlWidget(QWidget):
         # 轉換為角度
         value_deg = math.degrees(value_rad)
 
-        # 1. 更新文字顯示 (取小數點後兩位)
-        self.val_lbl.setText(f"{value_deg:.2f}")
-        
-        # 2. 更新 Slider 
+        # 1. 更新文字顯示 (取小數點後兩位)；文字相同時不重設，避免 QLabel 觸發重新排版
+        text = f"{value_deg:.2f}"
+        if text != self.val_lbl.text():
+            self.val_lbl.setText(text)
+
+        # 2. 更新 Slider（setValue 在值相同時本身就不會重繪）
         self.slider.blockSignals(True)
         self.slider.setValue(int(value_deg * 100))
         self.slider.blockSignals(False)
@@ -314,7 +320,13 @@ class ControlPage(BasePage):
         #self.ros2_node = RobotDescriptionParser()
         
         self.groups = []
-        self.joint_widgets = dict[str, JointControlWidget]()
+        # 目前顯示中 group 的關節元件
+        self.joint_widgets: dict[str, JointControlWidget] = {}
+        # 各 group 的關節面板只在第一次顯示時建立，之後切換只換 QStackedWidget 的頁面；
+        # 每次重建元件在 Orin 上需數十 ms。{group: (panel, {joint: widget})}
+        self._joint_panels: dict[str, tuple[QWidget, dict[str, JointControlWidget]]] = {}
+        # 最後一次套用到畫面的關節快取版本
+        self._joint_revision = -1
 
         # try:
         #     while rclpy.ok():
@@ -355,8 +367,11 @@ class ControlPage(BasePage):
         #self.groups = ["Right_hand", "Left_hand", "Right_leg", "Left_leg"]
         self.current_group = self.groups[0] if self.groups else "No group found"
         
-        # 訂閱機器人資訊更新
-        self.ros.robot_info_manager.joint_updated.connect(self._on_joint_state_received)
+        # 關節數值以固定頻率拉取；只在頁面可見時執行（見 showEvent / hideEvent）
+        self._joint_timer = QTimer(self)
+        self._joint_timer.setInterval(int(1000 / JOINT_DISPLAY_RATE_HZ))
+        self._joint_timer.timeout.connect(self._poll_joint_state)
+
         self.ros.robot_info_manager.shadow_teach_changed.connect(self._on_shadow_teach_changed)
 
         self._build_ui()
@@ -461,11 +476,8 @@ class ControlPage(BasePage):
         # Stacked Widget for Joint / TCP
         self.right_stack = QStackedWidget()
         
-        # Joint Page
-        self.joint_page = QWidget()
-        self.joint_layout = QVBoxLayout(self.joint_page)
-        self.joint_layout.setSpacing(0)
-        self.joint_layout.setContentsMargins(0, 0, 0, 0)
+        # Joint Page：每個 group 一頁，由 _show_joint_panel 按需建立
+        self.joint_page = QStackedWidget()
         self.right_stack.addWidget(self.joint_page)
         
         # TCP Page
@@ -662,38 +674,45 @@ class ControlPage(BasePage):
         clear_btn.clicked.connect(self.log_display.clear)
 
         # Initialize right panel data
-        self._populate_joints(self.current_group)
+        self._show_joint_panel(self.current_group)
         self.add_log("System initialized and ready.", "#00ffaa")
 
-    def _populate_joints(self, group_name):
-        # clear existing
-        self.joint_widgets.clear()
-        while self.joint_layout.count():
-            item = self.joint_layout.takeAt(0)
-            widget = item.widget()
-            if widget:
-                widget.deleteLater()
-                
-        # Get data
-        joints_data = self._get_joints_data(group_name)
-        self.current_joint_names = list(joints_data.keys())
-    
-        for idx, (name, limits) in enumerate(joints_data.items()):
+    def _show_joint_panel(self, group_name):
+        """切換到指定 group 的關節面板；第一次顯示時才建立。"""
+        if group_name not in self._joint_panels:
+            self._joint_panels[group_name] = self._build_joint_panel(group_name)
+        panel, widgets = self._joint_panels[group_name]
+        self.joint_page.setCurrentWidget(panel)
+        self.joint_widgets = widgets
+
+        # 其他 group 隱藏時沒有更新，立即套用快取值；示教 topic 也不是連續發布，不能等下一則訊息
+        self._refresh_joint_widgets()
+
+    def _build_joint_panel(self, group_name):
+        panel = QWidget()
+        layout = QVBoxLayout(panel)
+        layout.setSpacing(0)
+        layout.setContentsMargins(0, 0, 0, 0)
+
+        widgets = {}
+        for idx, (name, limits) in enumerate(self._get_joints_data(group_name).items()):
             w = JointControlWidget(
                 name, limits['lower'], limits['upper'],
                 index=idx,  # 傳入 index
                 controller=self._controller
             )
-            self.joint_layout.addWidget(w)
-            self.joint_widgets[name] = w
+            layout.addWidget(w)
+            widgets[name] = w
+        layout.addStretch()
 
-        # 新元件立即套用快取值：示教 topic 不是連續發布，不能等下一則訊息
-        self._refresh_joint_widgets()
-
-        self.joint_layout.addStretch()
+        self.joint_page.addWidget(panel)
+        return panel, widgets
 
     def _refresh_joint_widgets(self):
-        joints = self.ros.robot_info_manager.get_all_joints()
+        """強制以目前快取重繪（切換 group / 關節來源時使用）。"""
+        self._apply_joints(self.ros.robot_info_manager.get_all_joints())
+
+    def _apply_joints(self, joints):
         for name, widget in self.joint_widgets.items():
             value = joints.get(name)
             if value is None:
@@ -710,17 +729,24 @@ class ControlPage(BasePage):
             
         return limits
 
-    def _on_joint_state_received(self, joints_dict):
-        """處理來自 RobotInfoManager 的關節更新信號"""
-        # 更新目前頁面上顯示的關節元件
-        # 使用 list(items()) 建立快照，避免迭代時字典被修改，並加入 try-except 保護已刪除的 C++ 物件
-        for name, widget in list(self.joint_widgets.items()):
-            try:
-                if name in joints_dict:
-                    widget.update_value(joints_dict[name])
-            except RuntimeError:
-                # 忽略已刪除的 C++ 物件錯誤
-                pass
+    def _poll_joint_state(self):
+        """定頻拉取關節快取；自上次之後沒有新資料就不重繪。"""
+        revision, joints = self.ros.robot_info_manager.get_joints_if_changed(self._joint_revision)
+        if joints is None:
+            return
+        self._joint_revision = revision
+        self._apply_joints(joints)
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        # 隱藏期間沒有更新，顯示時先同步一次再開始定頻拉取
+        self._joint_revision = -1
+        self._poll_joint_state()
+        self._joint_timer.start()
+
+    def hideEvent(self, event):
+        super().hideEvent(event)
+        self._joint_timer.stop()
 
     def _request_shadow_teach(self, enabled: bool):
         cm = self.ros.choreo_manager
@@ -787,7 +813,7 @@ class ControlPage(BasePage):
         btn = self.group_btn_group.button(btn_id)
         self.current_group = btn.text()
         self.right_title.setText(self.current_group)
-        self._populate_joints(self.current_group)
+        self._show_joint_panel(self.current_group)
         self._reset_tcp()
 
     def _on_mode_selected(self, btn_id):
