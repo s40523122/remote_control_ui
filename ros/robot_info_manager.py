@@ -6,7 +6,6 @@ from rclpy.node import Node
 from sensor_msgs.msg import JointState
 
 from ros.robot_description_parser import RobotDescriptionParser
-import tf2_ros
 
 class RobotInfoManager(Node, QObject):
 
@@ -50,13 +49,6 @@ class RobotInfoManager(Node, QObject):
             self.shadow_teach_topic,
             lambda msg: self._joint_cb(msg, from_teach=True),
             10
-        )
-
-        # TF
-        self.tf_buffer = tf2_ros.Buffer()
-        self.tf_listener = tf2_ros.TransformListener(
-            self.tf_buffer,
-            self
         )
 
         # RobotDescriptionParser
@@ -111,18 +103,6 @@ class RobotInfoManager(Node, QObject):
     def get_all_joints(self):
 
         return self.joints.copy()
-
-    # -------- tf --------
-    def lookup_tf(self, target, source):
-
-        try:
-            return self.tf_buffer.lookup_transform(
-                target,
-                source,
-                rclpy.time.Time()
-            )
-        except Exception:
-            return None
 
     # -------- robot description --------
     def get_all_groups(self):

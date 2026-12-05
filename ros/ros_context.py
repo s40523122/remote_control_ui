@@ -6,7 +6,6 @@ from rclpy.executors import MultiThreadedExecutor
 
 from ros.action_logger import ActionLogger
 from ros.robot_info_manager import RobotInfoManager
-from ros.tf_manager import TFManager
 from ros.action_server_manager import ActionServerManager
 from ros.choreo_manager import ChoreoManager
 from ros.arm_ik_client import ArmIkClient
@@ -24,8 +23,6 @@ class RosContext:
 
         self.robot_info_manager = RobotInfoManager()
 
-        self.tf_manager = TFManager()
-
         self.choreo_manager = ChoreoManager(action_logger=self.action_logger)
 
         self.arm_ik_client = ArmIkClient()
@@ -33,7 +30,6 @@ class RosContext:
         self.action_server_manager = ActionServerManager(self)
 
         self.executor.add_node(self.robot_info_manager)
-        self.executor.add_node(self.tf_manager)
         self.executor.add_node(self.robot_info_manager.parser)
         self.executor.add_node(self.choreo_manager)
         self.executor.add_node(self.arm_ik_client)
@@ -61,7 +57,6 @@ class RosContext:
         self.executor.shutdown()
 
         self.robot_info_manager.destroy_node()
-        self.tf_manager.destroy_node()
         self.choreo_manager.destroy_node()
         self.arm_ik_client.destroy_node()
         self.action_server_manager.destroy_node()
