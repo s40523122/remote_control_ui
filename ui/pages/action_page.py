@@ -8,7 +8,7 @@ from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QAbstractItemView, QCheckBox, QComboBox, QDoubleSpinBox, QFrame, QHBoxLayout, QHeaderView,
     QInputDialog, QLabel, QListWidget, QListWidgetItem, QMessageBox, QPushButton,
-    QStackedWidget, QTableWidget, QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget
+    QStackedWidget, QStyledItemDelegate, QTableWidget, QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget
 )
 
 from .base_page import BasePage
@@ -50,47 +50,59 @@ SPINBOX_STYLE = """
     }
 """
 
-class _CellSpinBox(QDoubleSpinBox):
+# 唯讀欄位的 item flags；預先算好，逐列做 Python enum 位元運算在列數多時有可觀成本
+_READONLY_ITEM_FLAGS = Qt.ItemIsSelectable | Qt.ItemIsEnabled
+
+# interp 欄位存放實際值的 role（顯示文字用 DisplayRole）
+INTERP_ROLE = Qt.UserRole
+
+
+class _KeyframeDelegate(QStyledItemDelegate):
     """
-    表格內的 t 輸入框。
+    keyframe 表格 t / interp 欄位的編輯器。
 
-    - 沒有焦點時不吃滾輪事件，讓滾輪捲動表格，而不是誤改經過的數值。
-    - 取得焦點時送出 focused，讓表格選取這一列（◀ 刪除依選取列）。
+    只在編輯時建立輸入框，而不是每列常駐 QDoubleSpinBox / QComboBox：
+    常駐元件在 keyframe 多時（上百列）開啟編輯頁要建立數百個 widget，Orin 上需約半秒。
+    編輯完成（Enter / 離開焦點）才寫回 item，觸發表格的 itemChanged。
     """
-    focused = Signal()
 
-    def __init__(self, parent=None):
-        super().__init__(parent)
-        self.setFocusPolicy(Qt.StrongFocus)
+    def createEditor(self, parent, option, index):
+        if index.column() == COL_TIME:
+            spin = QDoubleSpinBox(parent)
+            spin.setRange(0.0, TIME_MAX_SEC)
+            spin.setDecimals(TIME_DECIMALS)
+            spin.setSingleStep(TIME_STEP_SEC)
+            spin.setSuffix(" s")
+            spin.setAlignment(Qt.AlignCenter)
+            spin.setStyleSheet(SPINBOX_STYLE)
+            return spin
+        if index.column() == COL_INTERP:
+            combo = QComboBox(parent)
+            for value, label in INTERP_LABELS.items():
+                combo.addItem(label, value)
+            return combo
+        return None
 
-    def wheelEvent(self, event):
-        if self.hasFocus():
-            super().wheelEvent(event)
-        else:
-            event.ignore()
+    def setEditorData(self, editor, index):
+        if index.column() == COL_TIME:
+            editor.setValue(float(index.data(Qt.EditRole) or 0.0))
+        elif index.column() == COL_INTERP:
+            editor.setCurrentIndex(max(0, editor.findData(index.data(INTERP_ROLE) or "")))
 
-    def focusInEvent(self, event):
-        super().focusInEvent(event)
-        self.focused.emit()
+    def setModelData(self, editor, model, index):
+        if index.column() == COL_TIME:
+            editor.interpretText()
+            model.setData(index, round(editor.value(), TIME_DECIMALS), Qt.EditRole)
+        elif index.column() == COL_INTERP:
+            # 先寫值再寫顯示文字；兩次 itemChanged 的處理都以 INTERP_ROLE 為準，結果相同
+            model.setData(index, editor.currentData(), INTERP_ROLE)
+            model.setData(index, editor.currentText(), Qt.DisplayRole)
 
-
-class _CellComboBox(QComboBox):
-    """表格內的 interp 下拉選單；行為同 _CellSpinBox。"""
-    focused = Signal()
-
-    def __init__(self, parent=None):
-        super().__init__(parent)
-        self.setFocusPolicy(Qt.StrongFocus)
-
-    def wheelEvent(self, event):
-        if self.hasFocus():
-            super().wheelEvent(event)
-        else:
-            event.ignore()
-
-    def focusInEvent(self, event):
-        super().focusInEvent(event)
-        self.focused.emit()
+    def displayText(self, value, locale):
+        # t 以 float 存放，顯示成與編輯器一致的格式
+        if isinstance(value, float):
+            return f"{value:.{TIME_DECIMALS}f} s"
+        return super().displayText(value, locale)
 
 
 # TODO(dep-event): 舊版每一步有 Dep. 欄位（到達時在 joint_events 發布事件），
@@ -325,6 +337,12 @@ class ActionPage(BasePage):
         table.verticalHeader().setVisible(False)
         table.setSelectionBehavior(QAbstractItemView.SelectRows)
         table.setSelectionMode(QAbstractItemView.SingleSelection)
+        # 點一下就進入編輯，接近原本輸入框常駐的操作方式
+        table.setEditTriggers(
+            QAbstractItemView.CurrentChanged | QAbstractItemView.SelectedClicked
+            | QAbstractItemView.DoubleClicked | QAbstractItemView.EditKeyPressed
+            | QAbstractItemView.AnyKeyPressed)
+        table.setItemDelegate(_KeyframeDelegate(table))
         table.setStyleSheet("""
             QTableWidget {
                 background-color: #0f3548;
@@ -665,14 +683,14 @@ class ActionPage(BasePage):
     def _rebuild_group_tabs(self):
         self.group_tabs.blockSignals(True)
         self.group_tabs.clear()
-        # 舊分頁的表格與輸入元件不再使用；先擋 signal 再刪除，避免回寫到新的 action
+        # 舊分頁的表格不再使用；先擋 signal 再刪除，避免開啟中的編輯器回寫到新的 action
         for table in self.group_tables.values():
-            for widget in table.findChildren(QWidget):
-                widget.blockSignals(True)
+            table.blockSignals(True)
             table.deleteLater()
         self.group_tables = {}
         for group in self._all_groups():
             table = self._create_keyframe_table()
+            table.itemChanged.connect(lambda item, g=group: self._on_item_edited(g, item))
             self.group_tables[group] = table
             self.group_tabs.addTab(table, group)
             self._populate_group_table(group)
@@ -701,77 +719,50 @@ class ActionPage(BasePage):
                 return (1, 0.0)
         self._keyframes(group).sort(key=key)
 
-    def _create_row_widgets(self, table, group, row):
-        """建立一列的 t / interp 輸入元件；元件以 property 'row' 對應 keyframe，不綁定 dict 物件。"""
-        spin = _CellSpinBox()
-        spin.setRange(0.0, TIME_MAX_SEC)
-        spin.setDecimals(TIME_DECIMALS)
-        spin.setSingleStep(TIME_STEP_SEC)
-        spin.setSuffix(" s")
-        spin.setAlignment(Qt.AlignCenter)
-        spin.setStyleSheet(SPINBOX_STYLE)
-        # 只在按 Enter、離開焦點或按上下鍵時才送出，避免輸入到一半就重新排序
-        spin.setKeyboardTracking(False)
-        spin.valueChanged.connect(lambda value, g=group, w=spin: self._on_time_edited(g, w, value))
-        spin.focused.connect(lambda t=table, w=spin: t.selectRow(w.property("row")))
-        table.setCellWidget(row, COL_TIME, spin)
-
-        combo = _CellComboBox()
-        for value, label in INTERP_LABELS.items():
-            combo.addItem(label, value)
-        combo.currentIndexChanged.connect(lambda _, g=group, w=combo: self._on_interp_edited(g, w))
-        combo.focused.connect(lambda t=table, w=combo: t.selectRow(w.property("row")))
-        table.setCellWidget(row, COL_INTERP, combo)
+    @staticmethod
+    def _new_item(editable):
+        item = QTableWidgetItem()
+        if not editable:
+            item.setFlags(_READONLY_ITEM_FLAGS)
+        item.setTextAlignment(Qt.AlignCenter)
+        return item
 
     def _populate_group_table(self, group, select_keyframe=None):
-        """
-        就地更新表格內容。
-
-        已存在的列只更新數值、不重建元件：重建會刪除可能正在編輯（有焦點）的輸入框，
-        它在被刪除的過程中仍會送出 signal，容易造成閃退或寫入錯誤的列。
-        """
+        """就地更新表格內容：列以 index 對應 keyframe，數值存在 item 中，由 _KeyframeDelegate 編輯。"""
         table = self.group_tables[group]
         keyframes = self._keyframes(group)
-        old_rows = table.rowCount()
 
+        # 程式寫入不觸發 itemChanged，避免回寫資料
         table.blockSignals(True)
-        # 要移除的列先擋掉 signal，刪除時才不會回寫資料
-        for row in range(len(keyframes), old_rows):
-            for col in (COL_TIME, COL_INTERP):
-                widget = table.cellWidget(row, col)
-                if widget is not None:
-                    widget.blockSignals(True)
         table.setRowCount(len(keyframes))
 
         bg_color = QColor("#18a0a8")
         for row, keyframe in enumerate(keyframes):
             item_pose = table.item(row, COL_POSE)
             if item_pose is None:
-                item_pose = QTableWidgetItem()
-                item_pose.setFlags(item_pose.flags() & ~Qt.ItemIsEditable)
-                item_pose.setTextAlignment(Qt.AlignCenter)
+                item_pose = self._new_item(editable=False)
                 item_pose.setBackground(bg_color)
                 table.setItem(row, COL_POSE, item_pose)
+                table.setItem(row, COL_TIME, self._new_item(editable=True))
+                table.setItem(row, COL_INTERP, self._new_item(editable=True))
             item_pose.setText(keyframe.get("pose", ""))
 
-            if table.cellWidget(row, COL_TIME) is None:
-                self._create_row_widgets(table, group, row)
-            spin = table.cellWidget(row, COL_TIME)
-            combo = table.cellWidget(row, COL_INTERP)
-            for widget in (spin, combo):
-                widget.setProperty("row", row)
-                widget.blockSignals(True)
             try:
-                spin.setValue(choreo_script.keyframe_time(keyframe))
+                t = choreo_script.keyframe_time(keyframe)
             except ValueError:
-                spin.setValue(0.0)
-            combo.setCurrentIndex(max(0, combo.findData(keyframe.get("interp", "") or "")))
-            for widget in (spin, combo):
-                widget.blockSignals(False)
+                t = 0.0
+            table.item(row, COL_TIME).setData(Qt.EditRole, float(t))
+
+            interp = keyframe.get("interp", "") or ""
+            item_interp = table.item(row, COL_INTERP)
+            item_interp.setData(INTERP_ROLE, interp)
+            item_interp.setText(INTERP_LABELS.get(interp, interp))
 
             if keyframe is select_keyframe:
                 table.selectRow(row)
         table.blockSignals(False)
+        # 不會觸發 itemChanged 的寫入不會自動重繪
+        table.viewport().update()
 
         index = list(self.group_tables.keys()).index(group)
         self.group_tabs.setTabText(index, f"{group} ({len(keyframes)})" if keyframes else group)
@@ -780,21 +771,25 @@ class ActionPage(BasePage):
         self.edit_timeline.set_action(self.current_action, list(self.group_tables.keys()))
         self.edit_timeline.set_highlight(self._current_group())
 
-    def _keyframe_of(self, group, widget):
+    def _on_item_edited(self, group, item):
+        """使用者經 _KeyframeDelegate 編輯 t / interp 後寫回 keyframe。"""
         keyframes = self._keyframes(group)
-        row = widget.property("row")
-        return keyframes[row] if isinstance(row, int) and 0 <= row < len(keyframes) else None
-
-    def _on_time_edited(self, group, spin, value):
-        keyframe = self._keyframe_of(group, spin)
-        if keyframe is None:
+        row = item.row()
+        if not 0 <= row < len(keyframes):
             return
-        keyframe["t"] = round(value, TIME_DECIMALS)
-        keyframes = self._keyframes(group)
+        keyframe = keyframes[row]
+
+        if item.column() == COL_INTERP:
+            keyframe["interp"] = item.data(INTERP_ROLE) or ""
+            return
+        if item.column() != COL_TIME:
+            return
+
+        keyframe["t"] = round(float(item.data(Qt.EditRole)), TIME_DECIMALS)
         order = list(keyframes)
         self._sort_keyframes(group)
         if any(a is not b for a, b in zip(keyframes, order)):
-            # 順序改變：延到下一輪事件迴圈再更新表格，不在 spin box 自己的 signal 中改動它
+            # 順序改變：延到下一輪事件迴圈再更新表格，不在編輯器寫回的 signal 中改動它
             QTimer.singleShot(0, lambda: self._refresh_group_table(group, keyframe))
         self._refresh_edit_timeline()
 
@@ -802,11 +797,6 @@ class ActionPage(BasePage):
         # 延遲執行時分頁可能已被重建（Save / Cancel 後重新編輯），確認仍存在
         if group in self.group_tables:
             self._populate_group_table(group, select_keyframe=select_keyframe)
-
-    def _on_interp_edited(self, group, combo):
-        keyframe = self._keyframe_of(group, combo)
-        if keyframe is not None:
-            keyframe["interp"] = combo.currentData()
 
     def _on_interruptible_toggled(self, checked):
         self.current_action["interruptible"] = checked
