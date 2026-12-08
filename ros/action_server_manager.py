@@ -14,11 +14,6 @@ from PySide6.QtCore import QObject, Signal
 from std_msgs.msg import Int32
 
 
-POSES_FILE = os.path.join(
-    os.path.dirname(os.path.dirname(__file__)),
-    "poses.json"
-)
-
 ACTIONS_FILE = os.path.join(
     os.path.dirname(os.path.dirname(__file__)),
     "actions.json"
@@ -114,11 +109,9 @@ class ActionServerManager(Node, QObject):
         # JSON cache
         # ==========================================================
 
-        self._cached_poses = {}
         self._cached_actions = {}
         self._cached_sets = {}
 
-        self._last_poses_mtime = 0
         self._last_actions_mtime = 0
         self._last_sets_mtime = 0
 
@@ -388,7 +381,7 @@ class ActionServerManager(Node, QObject):
     # JSON cache
     # ==============================================================
 
-    def load_actions_and_poses(self):
+    def load_sets_and_actions(self):
         """
         只有 JSON 檔案修改時間改變時才重新讀取。
         """
@@ -396,28 +389,6 @@ class ActionServerManager(Node, QObject):
         with self._lock:
 
             try:
-
-                # --------------------------------------------------
-                # poses
-                # --------------------------------------------------
-
-                if os.path.exists(POSES_FILE):
-
-                    mtime = os.path.getmtime(
-                        POSES_FILE
-                    )
-
-                    if mtime > self._last_poses_mtime:
-
-                        with open(
-                            POSES_FILE,
-                            'r',
-                            encoding='utf-8'
-                        ) as f:
-
-                            self._cached_poses = json.load(f)
-
-                        self._last_poses_mtime = mtime
 
                 # --------------------------------------------------
                 # actions
@@ -471,8 +442,7 @@ class ActionServerManager(Node, QObject):
 
         return (
             self._cached_sets,
-            self._cached_actions,
-            self._cached_poses
+            self._cached_actions
         )
 
     # ==============================================================
@@ -562,8 +532,9 @@ class ActionServerManager(Node, QObject):
         cancel_event=None
     ):
 
-        sets, actions, poses = (
-            self.load_actions_and_poses()
+        # 依名稱播放機器人端已發佈的舞曲，不需要本地 pose 資料
+        sets, actions = (
+            self.load_sets_and_actions()
         )
 
         set_names = list(sets.keys())
