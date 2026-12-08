@@ -119,6 +119,17 @@ class PoseStore:
         self.sessions[name] = {}
         self._sort_sessions()
 
+    def add_session_with_poses(self, name, poses):
+        """建立含有 poses 的新 session，只寫一次檔（匯入大量 pose 時逐一 add_pose 會重寫數百次）。"""
+        validate_session_name(name)
+        if name in self.sessions:
+            raise ValueError(f"Session '{name}' already exists.")
+        for pose in poses:
+            validate_pose_name(pose)
+        self._check_free([full_name(name, p) for p in poses])
+        self._commit(name, dict(poses))
+        self._sort_sessions()
+
     def rename_session(self, old, new):
         self._require_session(old)
         validate_session_name(new)

@@ -18,8 +18,17 @@ import re
 # 舞曲庫名稱規則：會直接當成機器人端的檔名（CHOREOGRAPHER.md §4.2）
 NAME_PATTERN = re.compile(r'^[a-z0-9_-]{1,64}$')
 
-# keyframe 的插值選項；空字串代表沿用腳本預設（quintic）
+# keyframe 的插值選項；空字串代表沿用腳本預設（DEFAULT_INTERP）
 INTERP_OPTIONS = ('', 'linear', 'cubic', 'quintic')
+# 腳本沒寫 default_interp 時 controller 使用的插值（CHOREOGRAPHER.md §2.1）
+DEFAULT_INTERP = 'quintic'
+
+# s(u)，u ∈ [0, 1]；與 controller 的定義一致（CHOREOGRAPHER.md §2.3）
+_EASE = {
+    'linear': lambda u: u,
+    'cubic': lambda u: u * u * (3.0 - 2.0 * u),
+    'quintic': lambda u: u * u * u * (10.0 + u * (-15.0 + 6.0 * u)),
+}
 
 # 新增 keyframe 時，預設放在該軌道最後一個 keyframe 之後幾秒
 DEFAULT_KEYFRAME_STEP_SEC = 1.0
@@ -41,6 +50,17 @@ def _flatten_pose(pose_data):
         for joint, value in joints.items():
             flat[joint] = float(value)
     return flat
+
+
+def ease(interp, u):
+    """
+    一段的插值進度 s(u)；interp 是該段「終點」keyframe 的值（§2.2），空字串用 DEFAULT_INTERP。
+    u 會限制在 [0, 1]。
+    """
+    func = _EASE.get(interp or DEFAULT_INTERP)
+    if func is None:
+        raise ValueError(f"unknown interp '{interp}'")
+    return func(min(1.0, max(0.0, u)))
 
 
 def keyframe_time(keyframe):

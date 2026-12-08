@@ -4,3 +4,4 @@ venv/
 __pycache__/
 *.pyc
 !config/launch_config.json
+!config/motion_csv.json

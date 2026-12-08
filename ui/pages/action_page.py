@@ -2,24 +2,33 @@
 import copy
 import json
 import os
+import re
 
 from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
-    QAbstractItemView, QCheckBox, QComboBox, QDoubleSpinBox, QFrame, QHBoxLayout, QHeaderView,
-    QInputDialog, QLabel, QListWidget, QListWidgetItem, QMessageBox, QPushButton,
-    QStackedWidget, QStyledItemDelegate, QTableWidget, QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget
+    QAbstractItemView, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFileDialog,
+    QFormLayout, QFrame, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit, QListWidget,
+    QListWidgetItem, QMessageBox, QPushButton, QStackedWidget, QStyledItemDelegate, QTableWidget,
+    QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget
 )
 
 from .base_page import BasePage
 from ui.choreo_timeline import ChoreoTimeline
 from ui.list_item_delegate import ListItemDelegate, STATUS_ROLE
-from src import choreo_script, data_refs, pose_store
+from src import choreo_script, data_refs, motion_csv, pose_store
 from ros.choreo_manager import STOPPED_MESSAGE
 
 POSES_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "poses")
 ACTIONS_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "actions.json")
 SETS_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "sets.json")
+MOTION_CSV_CONFIG = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "config", "motion_csv.json")
+
+CSV_FILE_FILTER = "CSV files (*.csv);;All files (*)"
+# 匯入 / 匯出對話框 fps、lead-in 輸入框的範圍
+CSV_FPS_RANGE = (1.0, 1000.0)
+CSV_LEAD_IN_MAX_SEC = 60.0
 
 INVALID_NAME_MESSAGE = (
     "Action name may only contain a-z, 0-9, '_' and '-' (1-64 characters), "
@@ -207,6 +216,50 @@ def _action_duration(action):
     return max(times, default=0.0)
 
 
+def _name_from_filename(path):
+    """檔名 → 合法的 action 名稱建議值（a-z0-9_-，最長 64）；轉不出來時回傳空字串。"""
+    stem = os.path.splitext(os.path.basename(path))[0].lower()
+    return re.sub(r'[^a-z0-9_-]+', '_', stem).strip('_-')[:64]
+
+
+class _CsvImportDialog(QDialog):
+    """匯入 CSV 的參數：action 名稱（同時作為 pose session 名稱）、fps、lead-in。"""
+
+    def __init__(self, name, fps, lead_in_sec, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Import CSV")
+        layout = QFormLayout(self)
+
+        self.name_edit = QLineEdit(name)
+        self.name_edit.setToolTip("Also used as the session name of the created poses.")
+        layout.addRow("Action / session name:", self.name_edit)
+
+        self.fps_spin = QDoubleSpinBox()
+        self.fps_spin.setRange(*CSV_FPS_RANGE)
+        self.fps_spin.setDecimals(2)
+        self.fps_spin.setValue(fps)
+        layout.addRow("Frame rate (fps):", self.fps_spin)
+
+        self.lead_in_spin = QDoubleSpinBox()
+        self.lead_in_spin.setRange(0.0, CSV_LEAD_IN_MAX_SEC)
+        self.lead_in_spin.setDecimals(TIME_DECIMALS)
+        self.lead_in_spin.setSingleStep(TIME_STEP_SEC)
+        self.lead_in_spin.setSuffix(" s")
+        self.lead_in_spin.setValue(lead_in_sec)
+        self.lead_in_spin.setToolTip(
+            "Time to move from the current position to the first frame.\n"
+            "0 means the robot must already be at the first frame, otherwise playback is rejected.")
+        layout.addRow("Lead-in:", self.lead_in_spin)
+
+        buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+        layout.addRow(buttons)
+
+    def values(self):
+        return self.name_edit.text().strip(), self.fps_spin.value(), self.lead_in_spin.value()
+
+
 class ActionPage(BasePage):
     # ROS executor thread 的結果經 signal 轉回 UI thread
     play_finished = Signal(str, bool, str)        # title, success, message
@@ -235,6 +288,7 @@ class ActionPage(BasePage):
         self.actions = {}
         self.published = {}          # 機器人舞曲庫：{name: sha256}
         self._srdf_groups = None     # SRDF group 快取（get_all_groups 可能阻塞，只取一次）
+        self._csv_dir = os.path.expanduser("~")   # CSV 匯入 / 匯出對話框上次使用的資料夾
 
         self.current_editing_action = None
         self.current_action = _new_action()
@@ -447,6 +501,8 @@ class ActionPage(BasePage):
         main_layout.addWidget(self._bottom_bar([
             self._button("Add New Action", BTN_STYLE, self.on_add_new_action),
             self._button("Edit Action", BTN_STYLE, self.on_edit_action),
+            self._button("Import CSV", BTN_STYLE, self.on_import_csv),
+            self._button("Export CSV", BTN_STYLE, self.on_export_csv),
             self._button("Play", BTN_STYLE_PLAY, self.on_play_action),
             self._button("Stop", BTN_STYLE_DANGER, self.on_stop),
         ]))
@@ -704,6 +760,133 @@ class ActionPage(BasePage):
             del self.actions[action_name]
             self.save_actions()
             self.update_action_list()
+
+    # ------------------------------------------------------------------ #
+    #  CSV import / export
+    # ------------------------------------------------------------------ #
+
+    def _load_csv_config(self):
+        try:
+            return motion_csv.load_config(MOTION_CSV_CONFIG)
+        except (OSError, ValueError) as e:
+            QMessageBox.critical(self, "Error", f"Invalid {MOTION_CSV_CONFIG}: {e}")
+            return None
+
+    def _group_joints(self):
+        """{group: [joint]}：有 ROS 時以 SRDF 為準，否則取既有 pose 中該 group 出現過的 joint。"""
+        result = {}
+        for group in self._all_groups():
+            joints = list(self.ros_context.get_group_joints_with_limits(group)) if self.ros_context else []
+            if not joints:
+                for pose in self.poses.values():
+                    joints.extend(j for j in pose.get(group, {}) if j not in joints)
+            if joints:
+                result[group] = joints
+        return result
+
+    def _import_name_error(self, name):
+        """匯入用的名稱同時是 action 與 pose session 名稱；可用時回傳 None。"""
+        if not choreo_script.is_valid_name(name):
+            return INVALID_NAME_MESSAGE
+        if name in self.actions:
+            return f"Action '{name}' already exists."
+        if name in self.pose_store.session_names():
+            return f"Pose session '{name}' already exists."
+        return None
+
+    def on_import_csv(self):
+        """CSV 每個被選為 keyframe 的 frame 建成 pose（新 session），並建立引用它們的 action。"""
+        config = self._load_csv_config()
+        if config is None:
+            return
+        path, _ = QFileDialog.getOpenFileName(self, "Import CSV", self._csv_dir, CSV_FILE_FILTER)
+        if not path:
+            return
+        self._csv_dir = os.path.dirname(path)
+        try:
+            table = motion_csv.read_csv(path)
+        except (OSError, ValueError) as e:
+            QMessageBox.warning(self, "Import CSV", f"Cannot read {os.path.basename(path)}:\n{e}")
+            return
+
+        # 以磁碟上最新的 pose / action 檢查名稱衝突
+        self.load_data()
+        name, fps, lead_in = (_name_from_filename(path), float(config["default_fps"]),
+                              float(config["lead_in_sec"]))
+        while True:
+            dialog = _CsvImportDialog(name, fps, lead_in, self)
+            if dialog.exec() != QDialog.Accepted:
+                return
+            name, fps, lead_in = dialog.values()
+            error = self._import_name_error(name)
+            if error is None:
+                break
+            QMessageBox.warning(self, "Import CSV", error)
+
+        try:
+            result = motion_csv.build_import(
+                table, self._group_joints(), fps=fps, lead_in_sec=lead_in, config=config,
+                pose_ref=lambda pose: pose_store.full_name(name, pose))
+            self.pose_store.add_session_with_poses(name, result.poses)
+        except (OSError, ValueError) as e:
+            QMessageBox.warning(self, "Import CSV", f"Import failed: {e}")
+            return
+
+        self.actions[name] = result.action
+        self.save_actions()
+        self.poses = self.pose_store.flatten()
+        self.update_action_list()
+        self.update_session_filter()
+        self._select_action(name)
+        QMessageBox.information(self, "Import CSV", self._import_summary(name, table, result))
+
+    @staticmethod
+    def _import_summary(name, table, result):
+        lines = [
+            f"Created action '{name}' ({result.duration:g} s) from {len(table.frames)} frames,",
+            f"with {len(result.poses)} poses in session '{name}'.",
+            "",
+            "Keyframes per group:",
+        ]
+        lines.extend(f"  {group}: {len(keyframes)}" for group, keyframes in result.action["tracks"].items())
+        if result.ignored_columns:
+            lines += ["", "Ignored columns (not in any group):", "  " + ", ".join(result.ignored_columns)]
+        if result.missing_joints:
+            lines += ["", "Joints missing from the CSV (not controlled):"]
+            lines.extend(f"  {group}: {', '.join(joints)}" for group, joints in result.missing_joints.items())
+        return "\n".join(lines)
+
+    def on_export_csv(self):
+        """依 fps 取樣選取的 action 輸出 CSV，keyframe 之間依各段 interp 計算。"""
+        action_name = self._selected_action_name()
+        if not action_name:
+            QMessageBox.warning(self, "Warning", "Please select an action to export.")
+            return
+        config = self._load_csv_config()
+        if config is None:
+            return
+        fps, ok = QInputDialog.getDouble(
+            self, "Export CSV", "Frame rate (fps):", float(config["default_fps"]), *CSV_FPS_RANGE, 2)
+        if not ok:
+            return
+        try:
+            frame_count, values = motion_csv.sample_action(self.actions.get(action_name), self.poses, fps)
+        except ValueError as e:
+            QMessageBox.warning(self, "Export CSV", f"Cannot export '{action_name}': {e}")
+            return
+
+        path, _ = QFileDialog.getSaveFileName(
+            self, "Export CSV", os.path.join(self._csv_dir, f"{action_name}.csv"), CSV_FILE_FILTER)
+        if not path:
+            return
+        self._csv_dir = os.path.dirname(path)
+        try:
+            motion_csv.write_csv(path, motion_csv.export_columns(config, values), values, frame_count,
+                                 int(config["export_decimals"]))
+        except OSError as e:
+            QMessageBox.critical(self, "Export CSV", f"Failed to write {path}: {e}")
+            return
+        QMessageBox.information(self, "Export CSV", f"Exported {frame_count} frames ({fps:g} fps) to\n{path}")
 
     # ------------------------------------------------------------------ #
     #  Edit view
