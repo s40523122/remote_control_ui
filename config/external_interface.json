@@ -1,0 +1,21 @@
+{
+    "sections": [
+        {
+            "key": "agent",
+            "title": "Agent Connect",
+            "commands": [
+                {"name": "bt_bringup", "command": "echo 'TODO: set Agent bt_bringup command'"},
+                {"name": "http_bridge", "command": "echo 'TODO: set Agent http_bridge command'"}
+            ]
+        },
+        {
+            "key": "vla",
+            "title": "VLA Connect",
+            "commands": [
+                {"name": "bt_bringup", "command": "echo 'TODO: set VLA bt_bringup command'"},
+                {"name": "camera_bringup", "command": "echo 'TODO: set VLA camera_bringup command'"},
+                {"name": "reconfigure", "command": "echo 'TODO: set VLA reconfigure command'"}
+            ]
+        }
+    ]
+}

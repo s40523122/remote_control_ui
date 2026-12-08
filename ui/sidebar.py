@@ -1,6 +1,6 @@
 """
 Sidebar navigation widget.
-Provides: Control, Script, Pose, Set, I/O Control, Home, Setting.
+Provides: Control, Pose, Action, Set, External Interface, History, Home, Setting.
 Emits page_changed(int) when the user clicks a button.
 """
 from PySide6.QtWidgets import (
@@ -82,7 +82,7 @@ class Sidebar(QFrame):
             ("Pose",        PAGE_POSE),
             ("Action",      PAGE_ACTION),
             ("Set",    PAGE_SET),
-            ("I/O Control", PAGE_IO_CONTROL),
+            ("External Interface", PAGE_IO_CONTROL),
             ("History",     PAGE_HISTORY),
         ]
 
