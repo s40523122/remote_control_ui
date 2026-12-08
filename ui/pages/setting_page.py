@@ -1,18 +1,42 @@
 """Setting page – application settings."""
-import os
-import json
 import subprocess
 import platform
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QFrame, QSizePolicy, QAbstractButton, QLineEdit,
-    QPushButton, QDialog, QDialogButtonBox, QPlainTextEdit
+    QPushButton, QDialog, QDialogButtonBox, QComboBox, QFormLayout, QGridLayout
 )
 from PySide6.QtCore import Qt, QSize, QPointF, Property, QPropertyAnimation, QEasingCurve, QRect, QTimer
 from PySide6.QtGui import QPainter, QColor, QIntValidator, QDoubleValidator
 from .base_page import BasePage
+from ..launch_config import (
+    PATH_KEYS, LaunchDefinition, LaunchSelection, build_command,
+    load_definition, load_selection, save_selection,
+)
 import time
 
-CONFIG_FILE = os.path.join(os.path.dirname(__file__), "cmd_config.json")
+INPUT_STYLE = """
+    QLineEdit, QComboBox {
+        background-color: #0e3a4a;
+        color: #e8f4f8;
+        border: 1px solid #1a6a7a;
+        border-radius: 4px;
+        padding: 2px 6px;
+        min-height: 22px;
+        font-size: 13px;
+    }
+    QLineEdit:focus, QComboBox:focus {
+        border: 1px solid #2acaea;
+    }
+    /* 全域 `*` 把文字設成淺色，但下拉清單的背景仍是系統預設的淺色，需明確指定 */
+    QComboBox QAbstractItemView {
+        background-color: #0e3a4a;
+        color: #e8f4f8;
+        border: 1px solid #1a6a7a;
+        selection-background-color: #1a9a8a;
+        selection-color: #ffffff;
+        outline: none;
+    }
+"""
 
 class SwitchButton(QAbstractButton):
     def __init__(self, parent=None, track_radius=11, thumb_radius=9):
@@ -90,63 +114,47 @@ class SwitchButton(QAbstractButton):
         self.update()
 
 
-class CommandConfigDialog(QDialog):
-    """彈出式對話框：編輯 SIM 與 REAL 的指令"""
-    def __init__(self, sim_cmd="", real_cmd="", parent=None):
+class LaunchPathsDialog(QDialog):
+    """編輯本機的 setup 檔 / package / launch 檔；留空代表沿用 config/launch_config.json 的值。"""
+
+    _LABELS = {
+        "setup_file": "Setup file",
+        "package": "Package",
+        "launch_file": "Launch file",
+    }
+
+    def __init__(self, definition: LaunchDefinition, overrides: dict, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("Edit Mode Commands / 編輯執行指令")
-        self.setMinimumSize(480, 320)
-        self.setStyleSheet("""
-            QDialog {
-                background-color: #0f3548;
-                color: #e8f4f8;
-            }
-            QLabel {
-                color: #e8f4f8;
-                font-weight: bold;
-            }
-            QPlainTextEdit {
-                background-color: #0e3a4a;
-                color: #2acaea;
-                border: 1px solid #1a6a7a;
-                border-radius: 4px;
-                font-family: Consolas, Monaco, monospace;
-            }
-            QPushButton {
-                background-color: #1a6a7a;
-                color: white;
-                border-radius: 4px;
-                padding: 6px 12px;
-                font-weight: bold;
-            }
-            QPushButton:hover {
-                background-color: #1a9a8a;
-            }
-        """)
+        self.setWindowTitle("Edit Launch Paths / 編輯啟動路徑")
+        self.setMinimumWidth(520)
 
         layout = QVBoxLayout(self)
-        layout.setSpacing(10)
+        hint = QLabel("Leave empty to use the value from config/launch_config.json.\n"
+                      "留空則使用 config/launch_config.json 的預設值。")
+        hint.setStyleSheet("color: #7fb8cc; font-size: 11px;")
+        layout.addWidget(hint)
 
-        # SIM Command Input
-        layout.addWidget(QLabel("SIM Mode Command:"))
-        self.txt_sim = QPlainTextEdit()
-        self.txt_sim.setPlainText(sim_cmd)
-        layout.addWidget(self.txt_sim)
+        form = QFormLayout()
+        self._edits = {}
+        for key in PATH_KEYS:
+            edit = QLineEdit(overrides.get(key, ""))
+            edit.setPlaceholderText(getattr(definition, key))
+            form.addRow(self._LABELS[key], edit)
+            self._edits[key] = edit
+        layout.addLayout(form)
 
-        # REAL Command Input
-        layout.addWidget(QLabel("REAL Mode Command:"))
-        self.txt_real = QPlainTextEdit()
-        self.txt_real.setPlainText(real_cmd)
-        layout.addWidget(self.txt_real)
-
-        # OK / Cancel Buttons
-        btn_box = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        btn_box = QDialogButtonBox(
+            QDialogButtonBox.Ok | QDialogButtonBox.Cancel | QDialogButtonBox.RestoreDefaults
+        )
         btn_box.accepted.connect(self.accept)
         btn_box.rejected.connect(self.reject)
+        btn_box.button(QDialogButtonBox.RestoreDefaults).clicked.connect(
+            lambda: [edit.clear() for edit in self._edits.values()]
+        )
         layout.addWidget(btn_box)
 
-    def get_commands(self):
-        return self.txt_sim.toPlainText().strip(), self.txt_real.toPlainText().strip()
+    def get_overrides(self) -> dict:
+        return {k: e.text().strip() for k, e in self._edits.items() if e.text().strip()}
 
 
 class SettingPage(BasePage):
@@ -155,12 +163,20 @@ class SettingPage(BasePage):
         super().__init__("Setting", parent)
         self.ros_context = ros_context
         
-        # --------------------------------------------------------- 
-        # Mode & Commands state (與讀取設定)
-        # --------------------------------------------------------- 
-        self._sim_cmd = "echo 'Starting SIM Mode...' && ros2 launch my_pkg sim.launch.py"
-        self._real_cmd = "echo 'Starting REAL Mode...' && ros2 launch my_pkg real.launch.py"
-        self._load_cmd_config()
+        # ---------------------------------------------------------
+        # Launch 設定：參數定義（版控）+ 本機選擇
+        # ---------------------------------------------------------
+        self._launch_selection = load_selection()
+        self._launch_error = None
+        try:
+            self._launch_def = load_definition()
+        except ValueError as e:
+            # 定義檔有誤時仍讓頁面正常顯示，只停用啟動功能並顯示錯誤
+            print(f"[SettingPage] Invalid launch config: {e}")
+            self._launch_def = LaunchDefinition("", "", "", [])
+            self._launch_error = str(e)
+        # 參數名稱 -> (ParamSpec, 控制項)
+        self._param_widgets = {}
         
         # --------------------------------------------------------- 
         # Log monitor state 
@@ -205,77 +221,7 @@ class SettingPage(BasePage):
         card_layout.setContentsMargins(20, 20, 20, 20)
         card_layout.setSpacing(15)
 
-        # =========================================================
-        # Top Bar: Mode Switcher & Edit Commands Button
-        # =========================================================
-        top_bar_layout = QHBoxLayout()
-        
-        lbl_mode_title = QLabel("Execution Mode / 執行模式:")
-        lbl_mode_title.setStyleSheet("color: #e8f4f8; font-size: 14px; font-weight: bold;")
-        
-        self.btn_mode_switch = SwitchButton()
-        self.lbl_mode_status = QLabel("SIM")
-        self.lbl_mode_status.setStyleSheet("color: #2acaea; font-size: 14px; font-weight: bold;")
-        
-        self.btn_mode_switch.toggled.connect(self._on_mode_toggled)
-
-        self.btn_config_cmd = QPushButton("⚙️ Edit Commands")
-        self.btn_config_cmd.setStyleSheet("""
-            QPushButton {
-                background-color: #0e3a4a;
-                color: #e8f4f8;
-                border: 1px solid #1a6a7a;
-                border-radius: 4px;
-                padding: 4px 12px;
-                font-size: 12px;
-                font-weight: bold;
-            }
-            QPushButton:hover {
-                background-color: #1a6a7a;
-                color: #ffffff;
-            }
-        """)
-        self.btn_config_cmd.clicked.connect(self._open_cmd_dialog)
-
-        top_bar_layout.addWidget(lbl_mode_title)
-        top_bar_layout.addWidget(self.btn_mode_switch)
-        top_bar_layout.addWidget(self.lbl_mode_status)
-        top_bar_layout.addStretch()
-        top_bar_layout.addWidget(self.btn_config_cmd)
-
-        card_layout.addLayout(top_bar_layout)
-
-        # =========================================================
-        # Second Row: Execute Command Button (Opens Terminal)
-        # =========================================================
-        exec_bar_layout = QHBoxLayout()
-
-        self.btn_run_terminal = QPushButton("🚀 Run Command in Terminal")
-        self.btn_run_terminal.setStyleSheet("""
-            QPushButton {
-                background-color: #1a9a8a;
-                color: #ffffff;
-                font-size: 13px;
-                font-weight: bold;
-                border-radius: 4px;
-                padding: 8px 16px;
-            }
-            QPushButton:hover {
-                background-color: #2acaea;
-                color: #0f3548;
-            }
-        """)
-        self.btn_run_terminal.clicked.connect(self._run_command_in_terminal)
-
-        # 控制器連線狀態：由 MainWindow 偵測到 switch_group_controller 後更新
-        self.lbl_controller_status = QLabel()
-        self.set_controller_status(False)
-
-        exec_bar_layout.addWidget(self.btn_run_terminal)
-        exec_bar_layout.addWidget(self.lbl_controller_status)
-        exec_bar_layout.addStretch()
-
-        card_layout.addLayout(exec_bar_layout)
+        self._build_launch_section(card_layout)
 
         # Separator Line after Mode Setup
         top_sep = QFrame()
@@ -472,50 +418,207 @@ class SettingPage(BasePage):
         self.content_layout.addLayout(main_layout)
 
     # ---------------------------------------------------------
-    # JSON Config Storage
+    # Launch Section UI
     # ---------------------------------------------------------
-    def _load_cmd_config(self):
-        if os.path.exists(CONFIG_FILE):
-            try:
-                with open(CONFIG_FILE, "r", encoding="utf-8") as f:
-                    data = json.load(f)
-                    self._sim_cmd = data.get("sim_cmd", self._sim_cmd)
-                    self._real_cmd = data.get("real_cmd", self._real_cmd)
-            except Exception as e:
-                print(f"Failed to load cmd_config.json: {e}")
+    def _build_launch_section(self, card_layout):
+        # ---- Top Bar: Mode Switcher & Edit Paths Button ----
+        top_bar_layout = QHBoxLayout()
 
-    def _save_cmd_config(self):
-        try:
-            data = {
-                "sim_cmd": self._sim_cmd,
-                "real_cmd": self._real_cmd
+        lbl_mode_title = QLabel("Execution Mode / 執行模式:")
+        lbl_mode_title.setStyleSheet("color: #e8f4f8; font-size: 14px; font-weight: bold;")
+
+        self.btn_mode_switch = SwitchButton()
+        self.lbl_mode_status = QLabel()
+
+        self.btn_config_cmd = QPushButton("⚙️ Edit Launch Paths")
+        self.btn_config_cmd.setStyleSheet("""
+            QPushButton {
+                background-color: #0e3a4a;
+                color: #e8f4f8;
+                border: 1px solid #1a6a7a;
+                border-radius: 4px;
+                padding: 4px 12px;
+                font-size: 12px;
+                font-weight: bold;
             }
-            with open(CONFIG_FILE, "w", encoding="utf-8") as f:
-                json.dump(data, f, indent=4, ensure_ascii=False)
-        except Exception as e:
-            print(f"Failed to save cmd_config.json: {e}")
+            QPushButton:hover {
+                background-color: #1a6a7a;
+                color: #ffffff;
+            }
+        """)
+        self.btn_config_cmd.clicked.connect(self._open_paths_dialog)
 
-    # ---------------------------------------------------------
-    # Mode & Terminal Handlers
-    # ---------------------------------------------------------
-    def _on_mode_toggled(self, checked):
-        if checked:
+        top_bar_layout.addWidget(lbl_mode_title)
+        top_bar_layout.addWidget(self.btn_mode_switch)
+        top_bar_layout.addWidget(self.lbl_mode_status)
+        top_bar_layout.addStretch()
+        top_bar_layout.addWidget(self.btn_config_cmd)
+        card_layout.addLayout(top_bar_layout)
+
+        # ---- Launch 參數：依定義檔動態產生 ----
+        params_grid = QGridLayout()
+        params_grid.setHorizontalSpacing(12)
+        params_grid.setVerticalSpacing(8)
+        params_grid.setColumnStretch(1, 1)
+
+        for row, spec in enumerate(self._launch_def.params):
+            lbl = QLabel(spec.name)
+            lbl.setStyleSheet("color: #7fb8cc; font-size: 13px; font-weight: 600;")
+            if spec.type == "bool":
+                widget = SwitchButton()
+                widget.toggled.connect(lambda checked, s=spec: self._on_param_changed(s, checked))
+                params_grid.addWidget(widget, row, 1, Qt.AlignLeft | Qt.AlignVCenter)
+            else:
+                widget = QComboBox()
+                widget.setStyleSheet(INPUT_STYLE)
+                widget.setMinimumWidth(180)
+                widget.currentTextChanged.connect(lambda text, s=spec: self._on_param_changed(s, text))
+                params_grid.addWidget(widget, row, 1, Qt.AlignLeft | Qt.AlignVCenter)
+            params_grid.addWidget(lbl, row, 0)
+            self._param_widgets[spec.name] = (spec, widget)
+
+        extra_row = len(self._launch_def.params)
+        lbl_extra = QLabel("Extra args")
+        lbl_extra.setStyleSheet("color: #7fb8cc; font-size: 13px; font-weight: 600;")
+        self.txt_extra_args = QLineEdit(
+            self._launch_selection.effective_extra_args(self._launch_def)
+        )
+        self.txt_extra_args.setStyleSheet(INPUT_STYLE)
+        self.txt_extra_args.setPlaceholderText("e.g. key:=value other_key:=value")
+        self.txt_extra_args.textChanged.connect(self._on_extra_args_edited)
+        self.txt_extra_args.editingFinished.connect(
+            lambda: save_selection(self._launch_selection)
+        )
+        params_grid.addWidget(lbl_extra, extra_row, 0)
+        params_grid.addWidget(self.txt_extra_args, extra_row, 1)
+
+        card_layout.addLayout(params_grid)
+
+        # ---- 指令預覽 ----
+        self.lbl_command_preview = QLabel()
+        self.lbl_command_preview.setWordWrap(True)
+        self.lbl_command_preview.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        self.lbl_command_preview.setStyleSheet("""
+            background-color: #0e3a4a;
+            color: #2acaea;
+            border: 1px solid #1a6a7a;
+            border-radius: 4px;
+            padding: 6px 8px;
+            font-family: Consolas, Monaco, monospace;
+            font-size: 12px;
+        """)
+        card_layout.addWidget(self.lbl_command_preview)
+
+        # ---- Execute Command Button (Opens Terminal) ----
+        exec_bar_layout = QHBoxLayout()
+
+        self.btn_run_terminal = QPushButton("🚀 Run Command in Terminal")
+        self.btn_run_terminal.setStyleSheet("""
+            QPushButton {
+                background-color: #1a9a8a;
+                color: #ffffff;
+                font-size: 13px;
+                font-weight: bold;
+                border-radius: 4px;
+                padding: 8px 16px;
+            }
+            QPushButton:hover {
+                background-color: #2acaea;
+                color: #0f3548;
+            }
+            QPushButton:disabled {
+                background-color: #0e3a4a;
+                color: #7fb8cc;
+            }
+        """)
+        self.btn_run_terminal.clicked.connect(self._run_command_in_terminal)
+
+        # 控制器連線狀態：由 MainWindow 偵測到 switch_group_controller 後更新
+        self.lbl_controller_status = QLabel()
+        self.set_controller_status(False)
+
+        exec_bar_layout.addWidget(self.btn_run_terminal)
+        exec_bar_layout.addWidget(self.lbl_controller_status)
+        exec_bar_layout.addStretch()
+        card_layout.addLayout(exec_bar_layout)
+
+        # 先還原上次的模式再接上訊號，避免初始化時觸發存檔
+        self.btn_mode_switch.setChecked(self._launch_selection.mode == "real")
+        self.btn_mode_switch.toggled.connect(self._on_mode_toggled)
+        self._apply_mode()
+
+        if self._launch_error:
+            for widget in (self.btn_mode_switch, self.btn_config_cmd,
+                           self.txt_extra_args, self.btn_run_terminal):
+                widget.setEnabled(False)
+            self.lbl_command_preview.setStyleSheet(
+                self.lbl_command_preview.styleSheet() + "color: #ff6b6b;"
+            )
+            self.lbl_command_preview.setText(f"Launch config error: {self._launch_error}")
+
+    def _apply_mode(self):
+        """依目前模式更新標籤與各參數控制項（mode-dependent 參數的可選值會跟著換）。"""
+        mode = self._launch_selection.mode
+        if mode == "real":
             self.lbl_mode_status.setText("REAL")
             self.lbl_mode_status.setStyleSheet("color: #ff6b6b; font-size: 14px; font-weight: bold;")
         else:
             self.lbl_mode_status.setText("SIM")
             self.lbl_mode_status.setStyleSheet("color: #2acaea; font-size: 14px; font-weight: bold;")
 
-    def _open_cmd_dialog(self):
-        dialog = CommandConfigDialog(self._sim_cmd, self._real_cmd, self)
+        for spec, widget in self._param_widgets.values():
+            value = self._launch_selection.get_value(spec)
+            # 重建選項時暫停訊號，避免中間狀態被當成使用者的選擇寫回
+            widget.blockSignals(True)
+            if spec.type == "bool":
+                widget.setChecked(value)
+            else:
+                widget.clear()
+                widget.addItems(spec.options_for(mode))
+                widget.setCurrentText(value)
+            widget.blockSignals(False)
+
+        self._update_command_preview()
+
+    def _update_command_preview(self):
+        if self._launch_error:
+            return
+        self.lbl_command_preview.setText(self._current_command())
+
+    def _current_command(self) -> str:
+        return build_command(self._launch_def, self._launch_selection)
+
+    # ---------------------------------------------------------
+    # Mode & Terminal Handlers
+    # ---------------------------------------------------------
+    def _on_mode_toggled(self, checked):
+        self._launch_selection.mode = "real" if checked else "sim"
+        self._apply_mode()
+        save_selection(self._launch_selection)
+
+    def _on_param_changed(self, spec, value):
+        self._launch_selection.set_value(spec, value)
+        self._update_command_preview()
+        save_selection(self._launch_selection)
+
+    def _on_extra_args_edited(self, text):
+        # 與定義檔相同時記為 None，之後定義檔的預設值更新才會套用到這台機器
+        self._launch_selection.extra_args = (
+            None if text == self._launch_def.extra_args else text
+        )
+        self._update_command_preview()
+
+    def _open_paths_dialog(self):
+        dialog = LaunchPathsDialog(self._launch_def, self._launch_selection.path_overrides, self)
         if dialog.exec() == QDialog.Accepted:
-            self._sim_cmd, self._real_cmd = dialog.get_commands()
-            self._save_cmd_config()  # 編輯成功後寫入 JSON 儲存
+            self._launch_selection.path_overrides = dialog.get_overrides()
+            self._update_command_preview()
+            save_selection(self._launch_selection)
 
     def _run_command_in_terminal(self):
-        cmd = self._real_cmd if self.btn_mode_switch.isChecked() else self._sim_cmd
-        if not cmd:
+        if self._launch_error:
             return
+        cmd = self._current_command()
 
         system_name = platform.system()
         if system_name == "Linux":

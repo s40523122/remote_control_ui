@@ -1,0 +1,31 @@
+{
+    "setup_file": "~/graphen_ws/install/setup.bash",
+    "package": "graphen_bringup",
+    "launch_file": "bringup.launch.py",
+    "params": [
+        {
+            "name": "robot",
+            "type": "choice",
+            "options": ["ti5_170a", "ti5_t170", "fb70", "aiterone_ny"],
+            "default": "ti5_170a"
+        },
+        {
+            "name": "hardware",
+            "type": "choice",
+            "options": {
+                "sim": ["mock", "mujoco", "mujoco_pd"],
+                "real": ["real", "real_pd"]
+            },
+            "default": {
+                "sim": "mock",
+                "real": "real"
+            }
+        },
+        {
+            "name": "use_hands",
+            "type": "bool",
+            "default": false
+        }
+    ],
+    "extra_args": "mujoco_fixed_base:=true max_command_velocity:=50"
+}
