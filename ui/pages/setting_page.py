@@ -3,7 +3,7 @@ import subprocess
 import platform
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QFrame, QSizePolicy, QAbstractButton, QLineEdit,
-    QPushButton, QDialog, QDialogButtonBox, QComboBox, QFormLayout, QGridLayout
+    QPushButton, QDialog, QDialogButtonBox, QComboBox, QFormLayout, QGridLayout, QScrollArea
 )
 from PySide6.QtCore import Qt, QSize, QPointF, Property, QPropertyAnimation, QEasingCurve, QRect, QTimer
 from PySide6.QtGui import QPainter, QColor, QIntValidator, QDoubleValidator
@@ -414,7 +414,18 @@ class SettingPage(BasePage):
         card_layout.addLayout(row3_layout)
         card_layout.addStretch() # Push items to top
 
-        main_layout.addWidget(card, 1)
+        # 設定項目增加後可能超出視窗高度，以卷軸包住 card；
+        # widgetResizable 讓內容較少時 card 仍撐滿可視區域，維持原本外觀
+        scroll = QScrollArea()
+        scroll.setObjectName("settingsScroll")
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.NoFrame)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        scroll.setStyleSheet("QScrollArea#settingsScroll { background: transparent; }")
+        scroll.viewport().setAutoFillBackground(False)
+        scroll.setWidget(card)
+
+        main_layout.addWidget(scroll, 1)
         self.content_layout.addLayout(main_layout)
 
     # ---------------------------------------------------------
