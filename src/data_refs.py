@@ -12,8 +12,8 @@ def rename_key(data, old, new):
     return {(new if key == old else key): value for key, value in data.items()}
 
 
-def rename_pose_in_actions(actions, old, new):
-    """把所有 keyframe 引用的 pose 從 old 改為 new（原地修改），回傳受影響的 action 數。"""
+def rename_poses_in_actions(actions, mapping):
+    """依 {舊名稱: 新名稱} 更新所有 keyframe 引用的 pose（原地修改），回傳受影響的 action 數。"""
     changed = 0
     for action in actions.values():
         tracks = action.get("tracks") if isinstance(action, dict) else None
@@ -22,7 +22,8 @@ def rename_pose_in_actions(actions, old, new):
         hit = False
         for keyframes in tracks.values():
             for keyframe in keyframes:
-                if keyframe.get("pose") == old:
+                new = mapping.get(keyframe.get("pose"))
+                if new is not None:
                     keyframe["pose"] = new
                     hit = True
         changed += hit

@@ -14,10 +14,10 @@ from PySide6.QtWidgets import (
 from .base_page import BasePage
 from ui.choreo_timeline import ChoreoTimeline
 from ui.list_item_delegate import ListItemDelegate, STATUS_ROLE
-from src import choreo_script, data_refs
+from src import choreo_script, data_refs, pose_store
 from ros.choreo_manager import STOPPED_MESSAGE
 
-POSES_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "poses.json")
+POSES_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "poses")
 ACTIONS_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "actions.json")
 SETS_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "sets.json")
 
@@ -171,6 +171,24 @@ BTN_STYLE_ARROW = """
 PANEL_STYLE = "background-color: #0f3548; border-radius: 4px;"
 BOTTOM_STYLE = "background-color: #0b2938; border-radius: 4px;"
 TEXT_STYLE = "color: #e8f4f8; font-size: 14px;"
+COMBO_STYLE = """
+    QComboBox {
+        background-color: #0e3a4a;
+        color: #e8f4f8;
+        border: 1px solid #1a6a7a;
+        border-radius: 4px;
+        padding: 4px 8px;
+        font-size: 13px;
+    }
+    QComboBox:focus { border: 1px solid #2acaea; }
+    QComboBox QAbstractItemView {
+        background-color: #0e3a4a;
+        color: #e8f4f8;
+        selection-background-color: #4ba3e3;
+    }
+"""
+# Pose List session 篩選的「全部」選項
+ALL_SESSIONS_LABEL = "All Sessions"
 
 
 def _new_action():
@@ -212,7 +230,8 @@ class ActionPage(BasePage):
             if item.spacerItem():
                 self._root_layout.removeItem(item)
 
-        self.poses = {}
+        self.pose_store = pose_store.PoseStore(POSES_DIR)
+        self.poses = {}              # 完整名稱 → pose data（keyframe 以完整名稱引用）
         self.actions = {}
         self.published = {}          # 機器人舞曲庫：{name: sha256}
         self._srdf_groups = None     # SRDF group 快取（get_all_groups 可能阻塞，只取一次）
@@ -259,10 +278,10 @@ class ActionPage(BasePage):
             return {}
 
     def load_data(self):
-        self.poses = self._load_json(POSES_FILE)
+        self.poses = self.pose_store.load().flatten()
         self.actions = self._load_json(ACTIONS_FILE)
         self.update_action_list()
-        self.update_pose_list()
+        self.update_session_filter()
 
     def save_actions(self):
         try:
@@ -467,6 +486,14 @@ class ActionPage(BasePage):
         mid_layout.setSpacing(15)
 
         self.pose_panel, self.pose_list_widget = self._create_styled_list_panel("Pose List")
+        # 標題下方的 session 篩選
+        self.session_filter = QComboBox()
+        self.session_filter.setStyleSheet(COMBO_STYLE)
+        self.session_filter.currentIndexChanged.connect(lambda _: self.update_pose_list())
+        filter_layout = QHBoxLayout()
+        filter_layout.setContentsMargins(10, 10, 10, 0)
+        filter_layout.addWidget(self.session_filter)
+        self.pose_panel.layout().insertLayout(1, filter_layout)
         mid_layout.addWidget(self.pose_panel, 1)
 
         arrow_layout = QVBoxLayout()
@@ -529,11 +556,29 @@ class ActionPage(BasePage):
         self.action_list_widget.blockSignals(False)
         self.on_action_selected()
 
+    def update_session_filter(self):
+        """重建 session 篩選選項，保留原本選擇（該 session 已不存在時回到全部）"""
+        selected = self.session_filter.currentData()
+        self.session_filter.blockSignals(True)
+        self.session_filter.clear()
+        self.session_filter.addItem(ALL_SESSIONS_LABEL, None)
+        for session in self.pose_store.session_names():
+            self.session_filter.addItem(session, session)
+        self.session_filter.setCurrentIndex(max(0, self.session_filter.findData(selected)))
+        self.session_filter.blockSignals(False)
+        self.update_pose_list()
+
+    def _filtered_pose_names(self):
+        session = self.session_filter.currentData()
+        if session is None:
+            return list(self.poses)
+        return [pose_store.full_name(session, pose) for pose in self.pose_store.poses(session)]
+
     def update_pose_list(self):
         items = self.pose_list_widget.selectedItems()
         selected_text = items[0].text() if items else None
         self.pose_list_widget.clear()
-        for pose_name in self.poses.keys():
+        for pose_name in self._filtered_pose_names():
             item = QListWidgetItem(pose_name)
             item.setTextAlignment(Qt.AlignCenter)
             self.pose_list_widget.addItem(item)
